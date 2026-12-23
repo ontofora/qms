@@ -142,6 +142,12 @@ test.each<[fault: string, name: string, text: string, message: string]>([
     "6: has an outcome, but no `## Result` that says what was seen, when and with which version",
   ],
   [
+    "a test of a test",
+    "test-a",
+    doc(["status: draft", "verifies: test-a"]),
+    "3: verifies: no need, requirement or specification has this ID: test-a",
+  ],
+  [
     "another outcome",
     "test-a",
     doc(["status: draft", "outcome: good"], "Title", "\n## Result\n"),
@@ -221,7 +227,7 @@ test("req-gaps-named: a need waits for the requirement that no test cites", () =
     {
       file: "docs/qms/req-b.md",
       line: 4,
-      message: "no test cites it or a specification that meets it",
+      message: "no automated test cites it or a specification that meets it",
       gap: true,
     },
   ]);
@@ -241,7 +247,7 @@ test.each<[what: string, more: Record<string, string>, results: string, message:
     "a skipped test",
     {},
     junit({ "req-b: later": "skipped" }),
-    "req-b.md:4: no test cites it or a specification that meets it",
+    "req-b.md:4: no automated test cites it or a specification that meets it",
   ],
   [
     "a draft",
@@ -259,7 +265,7 @@ test.each<[what: string, more: Record<string, string>, results: string, message:
     "a specification without a test",
     { "spec-b": doc(["meets: req-b"]) },
     junit({ "req-b: x": "" }),
-    "spec-b.md:4: no test cites it",
+    "spec-b.md:4: no automated test cites it",
   ],
 ])("req-gaps-named: %s covers nothing", (_, more, results, message) => {
   expect(messages({ ...chain, ...more }, junit({ "req-a: works": "" }) + results)).toEqual([
@@ -274,17 +280,24 @@ test.each<[what: string, test: string, messages: string[]]>([
   ["passed covers", tried("req-b", "outcome: passed"), []],
   ["failed does not cover", tried("req-b", "outcome: failed"), ["req-b.md:4: a test of it failed"]],
   [
-    "was not done yet covers nothing",
+    "was not done yet does not cover",
     tried("req-b"),
-    ["req-b.md:4: no test cites it or a specification that meets it"],
+    ["req-b.md:4: a person still has to do a test of it"],
   ],
   [
     "is a draft covers nothing",
     tried("req-b", "outcome: passed", "status: draft"),
-    ["req-b.md:4: no test cites it or a specification that meets it"],
+    ["req-b.md:4: no automated test cites it or a specification that meets it"],
   ],
 ])("req-gaps-named: a test document that %s", (_, text, expected) => {
   expect(messages({ ...chain, "test-b": text }, junit({ "req-a: x": "" }))).toEqual(expected);
+});
+
+test("req-gaps-named: a test that a person still has to do counts, also when automated tests passed", () => {
+  const documents = { ...chain, "test-a": tried("req-a") };
+  const todo = ["req-a.md:4: a person still has to do a test of it"];
+  expect(messages(documents, junit({ "req-a, req-b: x": "" }))).toEqual(todo);
+  expect(messages(documents)).toEqual(todo);
 });
 
 test("req-gaps-named: a need that a person saw fail is not covered, whatever its requirements", () => {

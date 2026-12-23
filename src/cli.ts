@@ -10,7 +10,8 @@ const USAGE = `Usage, in the root of a project that keeps its documents in docs/
   qms show <id> ...                  a document, what it links to, and what links to it
   qms check                          what is wrong (exit code 1), and what is not covered yet
 
-  --results <file>  the JUnit XML of a test run just made, for show and check; can be repeated
+  --results <file>  the JUnit XML of a test run just made, for show and check; can be repeated.
+                    An automated test counts for the ID that its name opens with
 
 Documents, by the question each answers, and the links its front matter may state:
 ${explain(types).join("\n")}

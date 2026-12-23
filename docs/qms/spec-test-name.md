@@ -3,9 +3,9 @@ status: draft
 meets: req-gaps-named
 ---
 
-# How a test cites a document
+# How an automated test cites a document
 
-The name of a test, or of a group around it, opens with the ID of the requirement or specification that it verifies.
+The name of an automated test, or of a group around it, opens with the ID of the requirement or specification that it verifies.
 
 | Written as | Example | Cites |
 | --- | --- | --- |

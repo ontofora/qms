@@ -40,7 +40,7 @@ export function show(qms: Qms, entry: Entry, said: Set<string>): string[] {
     said.add(id);
     return [`${reads} ${nameOf(other)}`, ...(states ? [indent(other.lead)] : [])];
   });
-  const tests = entry.tests.map(({ name, outcome }) => `test ${outcome}: ${name}`);
+  const tests = entry.tests.map(({ name, outcome }) => `automated test ${outcome}: ${name}`);
   const open = entry.openAt.filter((id) => id !== entry.id);
   return [
     `${entry.file} (${about.filter((word) => word !== null).join(", ")})`,

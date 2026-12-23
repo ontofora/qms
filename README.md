@@ -17,7 +17,7 @@ bunx qms show req-x          # one document, with what surrounds it
 bunx qms check               # what is wrong, and what is not covered yet
 ```
 
-The documents stay plain files, so they work without this tool too: [how one is written](docs/qms/spec-document-file.md), and [how a test cites one](docs/qms/spec-test-name.md). [docs/qms](docs/qms) holds this project's own.
+The documents stay plain files, so they work without this tool too: [how one is written](docs/qms/spec-document-file.md), and [how an automated test cites one](docs/qms/spec-test-name.md). [docs/qms](docs/qms) holds this project's own.
 
 ## Work on it
 
