@@ -38,7 +38,7 @@ export type Qms = {
 
 const { types, links } = readFormat();
 const linked = new Set(links.map(({ field }) => field));
-const prefixes = types.map(({ prefix }) => prefix);
+const prefixes = types.filter(({ tested }) => tested).map(({ prefix }) => prefix);
 const ID = /^[a-z\d]+(?:-[a-z\d]+)+$/;
 export { types };
 

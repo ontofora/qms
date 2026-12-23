@@ -14,6 +14,7 @@ const USAGE = `Usage, in the root of a project that keeps its documents in docs/
 
 Documents, by the question each answers, and the links its front matter may state:
 ${explain(types).join("\n")}
+  A test also, once a person tried it: outcome: passed or failed
   Any of them: related: <document>, tags: [<any>], status: draft or retired`;
 
 /** Runs a command; returns its exit code, 2 when it could not run. */

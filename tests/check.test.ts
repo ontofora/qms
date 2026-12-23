@@ -123,6 +123,30 @@ test.each<[fault: string, name: string, text: string, message: string]>([
     doc([]),
     "3: meets no requirement that still stands",
   ],
+  [
+    "a test without a reason",
+    "test-a",
+    doc([], "Title", "\n## Steps\n"),
+    "3: verifies nothing that still stands",
+  ],
+  [
+    "a test without steps",
+    "test-a",
+    doc(["verifies: need-a"]),
+    "4: has no `## Steps` that another person can repeat",
+  ],
+  [
+    "an outcome without a result",
+    "test-a",
+    doc(["status: draft", "verifies: need-a", "outcome: passed"]),
+    "6: has an outcome, but no `## Result` that says what was seen, when and with which version",
+  ],
+  [
+    "another outcome",
+    "test-a",
+    doc(["status: draft", "outcome: good"], "Title", "\n## Result\n"),
+    "3: outcome: is passed or failed, or left out until a person tried it: good",
+  ],
   ["a decision without a reason", "dec-a", doc([]), "3: decides nothing that still stands"],
   ["no reason", "req-a", doc([]), "3: satisfies no need and controls no risk that still stands"],
   [
@@ -211,7 +235,7 @@ test.each<[what: string, more: Record<string, string>, results: string, message:
     "a failed test",
     {},
     junit({ "req-b: works": "", "req-b: fails": "failure" }),
-    "req-b.md:4: a test that cites it failed",
+    "req-b.md:4: a test of it failed",
   ],
   [
     "a skipped test",
@@ -240,6 +264,33 @@ test.each<[what: string, more: Record<string, string>, results: string, message:
 ])("req-gaps-named: %s covers nothing", (_, more, results, message) => {
   expect(messages({ ...chain, ...more }, junit({ "req-a: works": "" }) + results)).toEqual([
     message,
+  ]);
+});
+
+const tried = (verifies: string, ...more: string[]): string =>
+  doc([`verifies: ${verifies}`, ...more], "Title", "\n## Steps\n\nTry.\n\n## Result\n\nSeen.\n");
+
+test.each<[what: string, test: string, messages: string[]]>([
+  ["passed covers", tried("req-b", "outcome: passed"), []],
+  ["failed does not cover", tried("req-b", "outcome: failed"), ["req-b.md:4: a test of it failed"]],
+  [
+    "was not done yet covers nothing",
+    tried("req-b"),
+    ["req-b.md:4: no test cites it or a specification that meets it"],
+  ],
+  [
+    "is a draft covers nothing",
+    tried("req-b", "outcome: passed", "status: draft"),
+    ["req-b.md:4: no test cites it or a specification that meets it"],
+  ],
+])("req-gaps-named: a test document that %s", (_, text, expected) => {
+  expect(messages({ ...chain, "test-b": text }, junit({ "req-a: x": "" }))).toEqual(expected);
+});
+
+test("req-gaps-named: a need that a person saw fail is not covered, whatever its requirements", () => {
+  const documents = { ...chain, "test-a": tried("need-a", "outcome: failed") };
+  expect(messages(documents, junit({ "req-a, req-b: x": "" }))).toEqual([
+    "need-a.md:3: a test of it failed",
   ]);
 });
 

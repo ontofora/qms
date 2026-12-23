@@ -2,8 +2,12 @@
 import type { Entry, Finding, Qms, Type } from "./index.ts";
 
 const tagsOf = (entry: Entry): string[] => entry.fields.get("tags") ?? [];
-const nameOf = ({ id, title, status }: Entry): string =>
-  `${id}: ${title}${status === null ? "" : ` (${status})`}`;
+const nameOf = ({ id, title, status, fields }: Entry): string => {
+  const state = [status, fields.get("outcome")?.[0]].filter(
+    (word) => word !== null && word !== undefined,
+  );
+  return `${id}: ${title}${state.length > 0 ? ` (${state.join(", ")})` : ""}`;
+};
 
 /** A line for each document that has every tag, and every word somewhere in its text. */
 export function list(qms: Qms, words: string[], tags: string[]): string[] {

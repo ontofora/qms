@@ -2,7 +2,7 @@
 
 Links why a product exists to the tests that prove it.
 
-Needs, risks, requirements, specifications and decisions are short Markdown files, kept in git. One command checks them and shows, for each need, what covers it and whether the tests agree: evidence to hand over, not a promise.
+Needs, risks, requirements, specifications, decisions and tests by a person are short Markdown files, kept in git. One command checks them and shows, for each need, what covers it and whether the tests agree: evidence to hand over, not a promise.
 
 ## Use
 

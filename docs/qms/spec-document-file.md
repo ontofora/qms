@@ -25,7 +25,8 @@ Any sections.
 - The front matter is YAML, each field a text or a list of texts, so a number goes between quotes. A link is the ID of another document.
 - `status` is `draft` or `retired`. Without it, the document is agreed: a person did so by merging it.
 - `tags` are free, such as a component. A field that the format does not know is a fault, so that a misspelt link does not pass for a tag.
-- An agreed requirement, specification or decision links to its reason: at least one need, risk, requirement or other document that is not retired.
+- An agreed requirement, specification, decision or test links to its reason: at least one need, risk, requirement or other document that is not retired.
 - An agreed requirement has a section `## Verification`: how we will know that the product does what it says, written before the code.
+- A test is for what a person has to try. It has a section `## Steps` that another person can repeat. Once tried, `outcome` is `passed` or `failed`, and `## Result` says what was seen, when and with which version. Until then it covers nothing.
 
 The types, their fields and the rules are in `src/format.ttl`, which `qms --help` summarizes.

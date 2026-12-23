@@ -85,7 +85,17 @@ qms:Decision a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
     qms:reasonless "decides nothing that still stands" ;
     sh:property [ sh:path qms:decides ; sh:name "decides" ; qms:inverse "decided by" ; sh:class qms:Document ; sh:message "no document has this ID" ] .
 
-# The tests that cite one document: stated from the test results, never a file.
+qms:Test a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "test" ; qms:prefix "test" ;
+    rdfs:comment "What did a person try, and what did they see?" ;
+    qms:reasonless "verifies nothing that still stands" ;
+    sh:property
+        [ sh:path qms:verifies ; sh:name "verifies" ; qms:inverse "verified by" ; sh:class qms:Document ; sh:message "no document has this ID" ] ,
+        [ sh:path qms:outcome ; sh:in ( "passed" "failed" ) ; sh:message "is passed or failed, or left out until a person tried it" ] ,
+        [ sh:path qms:outcome ; sh:maxCount 1 ; sh:message "is given more than once" ] ;
+    sh:sparql qms:TestCanBeRepeated , qms:TestSaysWhatWasSeen .
+
+# The automated tests that cite one document: stated from the test results, never a file.
 qms:Tests a rdfs:Class .
 
 # ---- What an agreed document has to say
@@ -96,7 +106,7 @@ qms:Reasonless a sh:SPARQLConstraint ; sh:prefixes qms:format ;
         $this a/qms:reasonless ?message
         FILTER NOT EXISTS { $this qms:status ?status }
         FILTER NOT EXISTS {
-            VALUES ?link { qms:satisfies qms:controls qms:meets qms:decides }
+            VALUES ?link { qms:satisfies qms:controls qms:meets qms:decides qms:verifies }
             $this ?link ?reason FILTER NOT EXISTS { ?reason qms:status "retired" } } }""" .
 
 qms:RequirementSaysHowWeKnow a sh:SPARQLConstraint ; sh:prefixes qms:format ;
@@ -105,20 +115,35 @@ qms:RequirementSaysHowWeKnow a sh:SPARQLConstraint ; sh:prefixes qms:format ;
         FILTER NOT EXISTS { $this qms:status ?status }
         FILTER NOT EXISTS { $this stated:section "Verification" } }""" .
 
+qms:TestCanBeRepeated a sh:SPARQLConstraint ; sh:prefixes qms:format ;
+    sh:message "has no `## Steps` that another person can repeat" ;
+    sh:select """SELECT $this WHERE {
+        FILTER NOT EXISTS { $this qms:status ?status }
+        FILTER NOT EXISTS { $this stated:section "Steps" } }""" .
+
+qms:TestSaysWhatWasSeen a sh:SPARQLConstraint ; sh:prefixes qms:format ;
+    sh:message "has an outcome, but no `## Result` that says what was seen, when and with which version" ;
+    sh:select """SELECT $this WHERE {
+        $this qms:outcome ?outcome
+        FILTER NOT EXISTS { $this stated:section "Result" } }""" .
+
 # ---- What is not covered yet
 #
 # A document is open at each document below it, or at itself, that nothing covers or whose tests failed.
 
 qms:Cover a sh:SPARQLRule ; sh:layer 1 ; sh:prefixes qms:format ;
     sh:construct """CONSTRUCT { $this stated:coveredBy ?by } WHERE {
-        VALUES ?link { qms:parent qms:satisfies qms:controls qms:meets stated:verifies }
-        ?by ?link $this FILTER NOT EXISTS { ?by qms:status ?status } }""" .
+        VALUES ?link { qms:parent qms:satisfies qms:controls qms:meets qms:verifies stated:verifies }
+        ?by ?link $this
+        FILTER NOT EXISTS { ?by qms:status ?status }
+        FILTER (NOT EXISTS { ?by a qms:Test } || EXISTS { ?by qms:outcome ?outcome }) }""" .
 
 qms:OpenHere a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
     sh:construct """CONSTRUCT { $this stated:openAt $this } WHERE {
         $this a/qms:gap ?gap
         FILTER NOT EXISTS { $this qms:status ?status }
-        FILTER (NOT EXISTS { $this stated:coveredBy ?by } || EXISTS { $this stated:coveredBy/stated:failed ?failed }) }""" .
+        FILTER (NOT EXISTS { $this stated:coveredBy ?by } || EXISTS { $this stated:coveredBy/stated:failed ?failed }
+            || EXISTS { $this stated:coveredBy/qms:outcome "failed" }) }""" .
 
 qms:OpenBelow a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
     sh:construct """CONSTRUCT { $this stated:openAt ?at } WHERE {
@@ -128,7 +153,7 @@ qms:Gap a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Warning 
     sh:message "{?gap}" ;
     sh:select """SELECT $this ?gap WHERE {
         $this stated:openAt $this ; a/qms:gap ?missing .
-        BIND(IF(EXISTS { $this stated:coveredBy ?by }, "a test that cites it failed", ?missing) AS ?gap) }""" .
+        BIND(IF(EXISTS { $this stated:coveredBy ?by }, "a test of it failed", ?missing) AS ?gap) }""" .
 
 qms:Open a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Info ;
     sh:message "open" ;

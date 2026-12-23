@@ -41,7 +41,7 @@ test("req-gaps-named: show gives the tests, and what keeps a need from being cov
     "not covered yet, because of: req-a",
   );
   expect(qms(root, "show", "req-a", "--results", join(root, "results.xml")).out).toEndWith(
-    "test failed: req-a: fails\ndocs/qms/req-a.md:5: not covered: a test that cites it failed",
+    "test failed: req-a: fails\ndocs/qms/req-a.md:5: not covered: a test of it failed",
   );
 });
 
