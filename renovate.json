@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":maintainLockFilesWeekly",
+    "schedule:weekly"
+  ],
+  "minimumReleaseAge": "7 days",
+  "osvVulnerabilityAlerts": true,
+  "rangeStrategy": "update-lockfile",
+  "packageRules": [
+    {
+      "description": "The template's own releases arrive at once.",
+      "matchManagers": ["copier"],
+      "minimumReleaseAge": null,
+      "schedule": ["at any time"]
+    },
+    {
+      "description": "The template pins the actions and base images in these, and moves them.",
+      "matchFileNames": [".github/workflows/ci.yml", ".github/workflows/release.yml", "**/Dockerfile"],
+      "enabled": false
+    }
+  ]
+}

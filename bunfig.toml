@@ -1,0 +1,24 @@
+# https://bun.com/docs/runtime/bunfig
+[install]
+minimumReleaseAge = 604800 # Seven days, in seconds: a compromised release is usually caught within days.
+
+[test]
+coverageThreshold = 0.95
+randomize = true # No test leans on another. A failure names its seed.
+
+[fmt]
+printWidth = 100
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"
+perf = "error"
+
+[lint.rules]
+complexity = ["error", 15]
+max-depth = ["error", 4]
+"import/no-cycle" = "error"
+
+[[lint.overrides]] # What is published runs in node too, and brings only its own dependencies.
+files = ["**/src/**"]
+rules = { no-restricted-globals = ["error", "Bun"], "import/no-extraneous-dependencies" = ["error", { devDependencies = false }] }

@@ -1,0 +1,52 @@
+# The project's commands: https://just.systems/man/en/
+# `fix`, `check` and `test` take paths: `just check README.md` checks that file alone.
+
+set default-list
+set positional-arguments
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
+
+# Installs the dependencies and the git hooks, after `mise install`
+setup:
+    bun install ${CI:+--frozen-lockfile}
+    prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+
+# Rewrites what a tool can fix, then checks
+fix *paths:
+    -@git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    @just check "$@"
+
+# Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
+check *paths:
+    @git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --quiet --files0-from /dev/stdin
+    @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
+
+# The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
+test *args:
+    bun test "${@:---coverage}"
+
+# What a release publishes, in dist/
+build:
+    bun build --library --outdir dist/lib
+    bun pm pack --cwd dist/lib --destination "$PWD/dist/ts"
+
+# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+mutate:
+    bun --bun stryker run
+
+# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
+ci: check && test build
+    betterleaks git --redact --no-banner --log-level=warn .
+    git-cliff --unreleased > /dev/null
+
+# No dependency with a known vulnerability. CI runs it every day
+audit:
+    bun audit --audit-level=high
+
+# Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
+[script]
+release bump="auto":
+    git-cliff --bump "$1" --output CHANGELOG.md
+    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
+    bun pm pkg set version="$version"
+    echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."

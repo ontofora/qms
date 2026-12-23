@@ -1,0 +1,10 @@
+# Written by Copier: change an answer with `copier update`, never here.
+_commit: v0.1.0
+_src_path: https://github.com/ontofora/template.git
+description: Links why a product exists to the tests that prove it
+in_monorepo: false
+kind: ts-pkg
+name: '@ontofora/qms'
+publish:
+- npm
+repository: ontofora/qms

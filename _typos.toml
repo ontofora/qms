@@ -1,0 +1,3 @@
+# https://github.com/crate-ci/typos/blob/master/docs/reference.md
+[default.extend-words]
+arbitre = "arbitre" # The tool that checks workflows.

@@ -1,0 +1,18 @@
+{
+  "name": "@ontofora/qms",
+  "version": "0.1.0",
+  "description": "Links why a product exists to the tests that prove it",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ontofora/qms.git"
+  },
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@stryker-mutator/core": "latest",
+    "@types/bun": "latest",
+    "fast-check": "latest",
+    "knip": "latest"
+  }
+}
