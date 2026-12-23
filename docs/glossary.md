@@ -2,6 +2,37 @@
 
 The words that mean something particular in this project, without implementation details. Code, documents and commits use them.
 
-**Term**:
-What it is, in a sentence or two, with other words of this glossary in **bold**. Replace this entry with the first real one.
-_Avoid_: other words for the same thing
+**QMS**:
+What was agreed about a product and why, as linked **documents**, with what shows that it holds. Short for quality management system.
+
+**Document**:
+One statement about the product, in a file of its own: a **need**, **risk**, **requirement**, **specification** or **decision**.
+_Avoid_: record, entry, item
+
+**Need**:
+Why someone wants something, in their words.
+_Avoid_: goal, user story
+
+**Risk**:
+What could go wrong, and who is harmed by it.
+
+**Requirement**:
+What must hold for a **need** to be met or a **risk** to be controlled, whatever the solution.
+
+**Specification**:
+What exactly others rely on, such as a file format or an interface. If it and the code disagree, the code is wrong.
+_Avoid_: spec for the plan of a piece of work
+
+**Decision**:
+Why this way was chosen and not another.
+
+**Holds**:
+Said of a **document** that a person agreed to. A draft does not hold yet, and a retired one no longer does.
+_Avoid_: accepted, approved, active
+
+**Covered**:
+Said of a **document** that holds, when something below it does what it asks: for a **need** or a **risk**, requirements that are covered themselves; for a **requirement** or a **specification**, tests that passed.
+_Avoid_: verified, proven
+
+**Cite**:
+What a test does when its name opens with the ID of the **document** that it verifies.

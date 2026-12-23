@@ -8,11 +8,20 @@
     "url": "git+https://github.com/ontofora/qms.git"
   },
   "type": "module",
-  "exports": "./src/index.ts",
+  "bin": {
+    "qms": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./cli": "./src/cli.ts"
+  },
   "devDependencies": {
     "@stryker-mutator/core": "latest",
     "@types/bun": "latest",
     "fast-check": "latest",
     "knip": "latest"
+  },
+  "dependencies": {
+    "eyemind": "1.0.54"
   }
 }

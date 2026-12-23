@@ -1,0 +1,124 @@
+# The QMS format: the types of document, the fields and links each may have, and the rules.
+# `qms check` states every document as RDF, and eyemind runs this file over it.
+#
+# rdfs:label     what a message calls a type
+# rdfs:comment   the one question a document of that type answers
+# qms:prefix     what the ID of such a document starts with
+# qms:gap        what is missing when nothing covers it
+# qms:tested     whether a test may cite it
+# sh:name        a link, read from the document that states it; qms:inverse reads it from the other end
+# sh:message     what `qms check` says; the value at fault follows it
+#
+# A document without a status holds. A draft may be incomplete, and a draft or a retired document
+# covers nothing.
+
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix qms: <https://ontofora.github.io/qms#> .
+
+qms:format a sh:ShapesGraph ;
+    sh:entailment sh:RulesEntailment ;
+    sh:declare [ sh:prefix "qms" ; sh:namespace "https://ontofora.github.io/qms#" ] .
+
+# ---- Every document
+
+qms:Document a sh:NodeShape , rdfs:Class ;
+    rdfs:label "document" ;
+    sh:property
+        [ sh:path qms:title ; sh:minCount 1 ; sh:message "has no title: a line that starts with `# `" ] ,
+        [ sh:path qms:lead ; sh:minCount 1 ; sh:message "has no text under its title that says what it states" ] ,
+        [ sh:path qms:section ] ,
+        [ sh:path qms:tags ] ,
+        [ sh:path qms:status ; sh:in ( "draft" "retired" ) ; sh:message "is draft or retired, or left out when the document holds" ] ,
+        [ sh:path qms:status ; sh:maxCount 1 ; sh:message "is given more than once" ] ,
+        [ sh:path qms:related ; sh:name "related to" ; qms:inverse "related to" ; sh:class qms:Document ; sh:message "no document has this ID" ] ,
+        [ sh:path qms:coveredBy ] ,
+        [ sh:path qms:openAt ] ;
+    sh:rule qms:Cover , qms:OpenHere , qms:OpenBelow ;
+    sh:sparql qms:Gap , qms:Open .
+
+qms:KnownFields a sh:NodeShape ;
+    sh:targetClass qms:Document ;
+    sh:closed sh:ByTypes ;
+    sh:message "is no field of this type of document" .
+
+# ---- The types
+
+qms:Need a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "need" ; qms:prefix "need" ;
+    rdfs:comment "Why does someone want this?" ;
+    qms:gap "no requirement satisfies it" ;
+    sh:property [ sh:path qms:parent ; sh:name "part of" ; qms:inverse "has part" ; sh:class qms:Need ; sh:message "no need has this ID" ] .
+
+qms:Risk a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "risk" ; qms:prefix "risk" ;
+    rdfs:comment "What could go wrong, and who is harmed?" ;
+    qms:gap "no requirement controls it" ;
+    sh:property [ sh:path qms:threatens ; sh:name "threatens" ; qms:inverse "threatened by" ; sh:class qms:Need ; sh:message "no need has this ID" ] .
+
+qms:Requirement a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "requirement" ; qms:prefix "req" ;
+    rdfs:comment "What must hold, whatever the solution?" ;
+    qms:gap "no test cites it or a specification that meets it" ; qms:tested true ;
+    sh:property
+        [ sh:path qms:satisfies ; sh:name "satisfies" ; qms:inverse "satisfied by" ; sh:class qms:Need ; sh:message "no need has this ID" ] ,
+        [ sh:path qms:controls ; sh:name "controls" ; qms:inverse "controlled by" ; sh:class qms:Risk ; sh:message "no risk has this ID" ] ;
+    sh:sparql qms:RequirementHasReason , qms:RequirementSaysHowWeKnow .
+
+qms:Specification a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "specification" ; qms:prefix "spec" ;
+    rdfs:comment "What exactly do others rely on?" ;
+    qms:gap "no test cites it" ; qms:tested true ;
+    sh:property [ sh:path qms:meets ; sh:name "meets" ; qms:inverse "met by" ; sh:class qms:Requirement ; sh:message "no requirement has this ID" ] .
+
+qms:Decision a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
+    rdfs:label "decision" ; qms:prefix "dec" ;
+    rdfs:comment "Why this way and not another?" ;
+    sh:property [ sh:path qms:decides ; sh:name "decides" ; qms:inverse "decided by" ; sh:class qms:Document ; sh:message "no document has this ID" ] .
+
+# The tests that cite one document: stated from the test results, never a file.
+qms:Tests a rdfs:Class .
+
+# ---- What a document that holds has to say
+
+qms:RequirementHasReason a sh:SPARQLConstraint ; sh:prefixes qms:format ;
+    sh:message "satisfies no need and controls no risk" ;
+    sh:select """SELECT $this WHERE {
+        FILTER NOT EXISTS { $this qms:status ?status }
+        FILTER NOT EXISTS { $this qms:satisfies ?need }
+        FILTER NOT EXISTS { $this qms:controls ?risk } }""" .
+
+qms:RequirementSaysHowWeKnow a sh:SPARQLConstraint ; sh:prefixes qms:format ;
+    sh:message "has no `## Verification` that says how we will know it holds" ;
+    sh:select """SELECT $this WHERE {
+        FILTER NOT EXISTS { $this qms:status ?status }
+        FILTER NOT EXISTS { $this qms:section "Verification" } }""" .
+
+# ---- What is not covered yet
+#
+# A document is open at each document below it, or at itself, that nothing covers or whose tests failed.
+
+qms:Cover a sh:SPARQLRule ; sh:layer 1 ; sh:prefixes qms:format ;
+    sh:construct """CONSTRUCT { $this qms:coveredBy ?by } WHERE {
+        VALUES ?link { qms:parent qms:satisfies qms:controls qms:meets qms:verifies }
+        ?by ?link $this FILTER NOT EXISTS { ?by qms:status ?status } }""" .
+
+qms:OpenHere a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
+    sh:construct """CONSTRUCT { $this qms:openAt $this } WHERE {
+        $this a/qms:gap ?gap
+        FILTER NOT EXISTS { $this qms:status ?status }
+        FILTER (NOT EXISTS { $this qms:coveredBy ?by } || EXISTS { $this qms:coveredBy/qms:failed ?failed }) }""" .
+
+qms:OpenBelow a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
+    sh:construct """CONSTRUCT { $this qms:openAt ?at } WHERE {
+        $this qms:coveredBy/qms:openAt ?at FILTER NOT EXISTS { $this qms:status ?status } }""" .
+
+qms:Gap a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Warning ;
+    sh:message "{?gap}" ;
+    sh:select """SELECT $this ?gap WHERE {
+        $this qms:openAt $this ; a/qms:gap ?missing .
+        BIND(IF(EXISTS { $this qms:coveredBy ?by }, "a test that cites it failed", ?missing) AS ?gap) }""" .
+
+qms:Open a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Info ;
+    sh:message "open" ;
+    sh:select "SELECT $this ?value WHERE { $this qms:openAt ?value }" .

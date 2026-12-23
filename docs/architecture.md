@@ -4,13 +4,18 @@ The parts, what each is responsible for, and how they work together: enough to f
 
 ## The parts
 
-| Part | Responsible for | Its interface |
-| --- | --- | --- |
-| `src/<part>` | One thing, in one sentence. Replace this row with the first real part. | the file that defines what others may use |
+| Part         | Responsible for                                                        | Its interface                             |
+| ------------ | ---------------------------------------------------------------------- | ----------------------------------------- |
+| `src/format.ttl` | The format: the types, their fields and links, and every rule about them | the terms its first lines explain |
+| `src/graph.ts` | RDF: runs the format with eyemind, and reads YAML. No other part knows of either | `check`, `readFormat`, `readYaml` |
+| `src/document.ts` | One Markdown file: its fields, title, lead and sections, and their lines | `readDocument` |
+| `src/tests.ts` | Test results, and what a test's name cites | `readTests`, `citedBy` |
+| `src/index.ts` | The whole QMS: reads, relates and checks the documents. The package's interface | `readQms` |
+| `src/print.ts`, `src/cli.ts` | The commands: what they print, and how they are called | `qms --help` |
 
 ## Across the parts
 
-What no single part shows, such as how a request goes through them. Replace this line with the first real one.
+A document becomes facts, its tests more facts, and the format's rules turn these into findings. A rule about documents belongs in the format; code holds only what the format cannot see, which is files, lines and names of tests.
 
 ## What uses what
 

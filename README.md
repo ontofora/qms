@@ -1,8 +1,8 @@
-# @ontofora/qms
+# qms
 
 Links why a product exists to the tests that prove it.
 
-Needs, risks, requirements and decisions are short Markdown files, kept in git. One command checks them and shows, for each need, what covers it and whether that was verified: proof to hand over, not a promise.
+Needs, risks, requirements, specifications and decisions are short Markdown files, kept in git. One command checks them and shows, for each need, what covers it and whether the tests agree: evidence to hand over, not a promise.
 
 ## Use
 
@@ -10,11 +10,14 @@ Needs, risks, requirements and decisions are short Markdown files, kept in git. 
 bun add @ontofora/qms
 ```
 
-```ts
-import { greet } from "@ontofora/qms";
-
-greet("Ada"); // "Hello, Ada."
+```sh
+bunx qms --help              # the commands, and what each type of document is for
+bunx qms list                # the ID and title of every document
+bunx qms show req-x          # one document, with what surrounds it
+bunx qms check               # what is wrong, and what is not covered yet
 ```
+
+The documents stay plain files, so they work without this tool too: [how one is written](docs/qms/spec-document-file.md), and [how a test cites one](docs/qms/spec-test-name.md). [docs/qms](docs/qms) holds this project's own.
 
 ## Work on it
 

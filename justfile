@@ -35,9 +35,14 @@ mutate:
     bun --bun stryker run
 
 # What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
-ci: check && test build
+ci: check && test build qms
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null
+
+# This project's own documents, checked against the tests as they are
+qms:
+    bun test --reporter=junit --reporter-outfile=dist/tests.xml
+    bun src/cli.ts check --results dist/tests.xml
 
 # No dependency with a known vulnerability. CI runs it every day
 audit:
