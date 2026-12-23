@@ -1,6 +1,6 @@
 ---
 status: draft
-satisfies: need-agreed-context
+satisfies: need-product-understood
 tags: [show]
 ---
 

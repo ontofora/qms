@@ -1,6 +1,6 @@
 ---
 status: draft
-satisfies: need-shown-to-hold
+satisfies: need-product-understood
 tags: [check]
 ---
 
