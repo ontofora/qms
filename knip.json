@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreDependencies": ["@stryker-mutator/core", "fast-check"],
+  "ignoreDependencies": ["@stryker-mutator/core"],
   "workspaces": {
     ".": { "entry": ["tests/**/*.test.ts"] }
   }

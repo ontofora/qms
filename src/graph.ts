@@ -5,13 +5,16 @@ import { parseRdf, type Term, writeRdf } from "eyemind/rdf";
 import format from "./format.ttl" with { type: "text" };
 
 const QMS = "https://ontofora.github.io/qms#";
+const STATED = "https://ontofora.github.io/qms/stated#";
 const SH = "http://www.w3.org/ns/shacl#";
 const RDFS = "http://www.w3.org/2000/01/rdf-schema#";
 const BASE = "file:///docs/qms/";
 
-/** What a document states, by the name of each field or part. An `id` is another document's. */
-export type Facts = { id: string; type: string; values: [name: string, value: string | Link][] };
-export type Link = { id: string };
+/** What is known of a document: its front matter's fields, and what the tool itself states of it. */
+export type Facts = { id: string; type: string; fields: Fact[]; stated: Fact[] };
+export type Fact = [name: string, value: string | Link];
+/** Another document, by an ID of lower-case words joined by `-`. */
+type Link = { id: string };
 
 /** One result of the format's rules on the facts about `id`. */
 export type Result = {
@@ -31,20 +34,23 @@ const first = (node: Node, iri: string): string | null => {
   return value?.["@id"] ?? value?.["@value"] ?? null;
 };
 
-const text = (term: Term): string =>
-  typeof term === "object" ? String(term.args[0]) : String(term);
+const iriOf = (term: Term): string => (typeof term === "object" ? String(term.args[0]) : "");
 
-/** The fields of a YAML text: a value that is no plain text or number is null. Throws what is wrong with it. */
+/** The text of a term that YAML reads as text; null for a number, a date, a nested value and the like. */
+function text(term: Term): string | null {
+  if (typeof term !== "object" || term.name !== "literal") return null;
+  const [value, kind] = term.args;
+  return typeof value === "string" && JSON.stringify(kind).includes("#string") ? value : null;
+}
+
+/** The fields of a YAML text: a value that is no text is null. Throws what is wrong with it. */
 export function readYaml(yaml: string): [name: string, value: string | null][] {
   const { quads } = parseRdf(yaml, {
     format: "yaml-ld",
     base: BASE,
     expandContext: { "@vocab": QMS },
   });
-  return quads.map(([, name, value]) => [
-    local(text(name)),
-    typeof value === "object" && value.name !== "literal" ? null : text(value),
-  ]);
+  return quads.map(([, name, value]) => [local(iriOf(name)), text(value)]);
 }
 
 /** A type of document, as the format states it; `links` gives the type that each of its links leads to. */
@@ -100,14 +106,17 @@ export function readFormat(): { types: Type[]; links: LinkField[] } {
 }
 
 const iri = (address: string): string => `<${encodeURI(address)}>`;
-const turtle = ({ id, type, values }: Facts): string =>
-  [
+const turtle = ({ id, type, fields, stated }: Facts): string => {
+  const line = (vocabulary: string, [name, value]: Fact): string => {
+    const object = typeof value === "string" ? JSON.stringify(value) : iri(BASE + value.id);
+    return `${iri(BASE + id)} ${iri(vocabulary + name)} ${object} .`;
+  };
+  return [
     `${iri(BASE + id)} a ${iri(QMS + type)} .`,
-    ...values.map(([name, value]) => {
-      const object = typeof value === "string" ? JSON.stringify(value) : iri(BASE + value.id);
-      return `${iri(BASE + id)} ${iri(QMS + name)} ${object} .`;
-    }),
+    ...fields.map((fact) => line(QMS, fact)),
+    ...stated.map((fact) => line(STATED, fact)),
   ].join("\n");
+};
 
 /** Runs the format's rules over the facts. */
 export function check(facts: Facts[]): Result[] {

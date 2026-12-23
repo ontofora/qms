@@ -9,14 +9,16 @@ export type Document = {
   body: string; // everything after the front matter
   sections: string[];
   fields: Map<string, string[]>; // the front matter, a list as its values
-  lines: Map<string, number>; // where each field is, and `title`
+  lines: Map<string, number>; // where each field is
+  titleLine: number; // where the title is, or else the text begins
   faults: { line: number; message: string }[]; // why its front matter does not read
 };
 
-const FRONT_MATTER = /^---\r?\n(.*?)^---[ \t]*(?:\r?\n|$)/ms;
+const FRONT_MATTER = /^---[ \t]*\n((?:.*\n)*?)---[ \t]*(?:\n|$)/;
 
 /** Reads a document. A front matter that does not read is a fault, and the rest is still read. */
-export function readDocument(id: string, file: string, text: string): Document {
+export function readDocument(id: string, file: string, content: string): Document {
+  const text = content.replace(/^\uFEFF/, "").replaceAll("\r\n", "\n");
   const front = FRONT_MATTER.exec(text);
   const body = text.slice(front?.[0].length ?? 0);
   const above = (front?.[0] ?? "").split("\n").length - 1;
@@ -27,7 +29,6 @@ export function readDocument(id: string, file: string, text: string): Document {
   const sections = parts.filter(({ level }) => level === 2);
   const from = title?.line ?? 0;
   const to = sections.find(({ line }) => line > from)?.line;
-  lines.set("title", above + (title?.line ?? 1));
   return {
     id,
     file,
@@ -41,6 +42,7 @@ export function readDocument(id: string, file: string, text: string): Document {
     sections: sections.map(({ name }) => name),
     fields,
     lines,
+    titleLine: above + (title?.line ?? 1),
     faults,
   };
 }
@@ -60,7 +62,7 @@ function readFields(yaml: string): Pick<Document, "fields" | "lines" | "faults">
       if (value === null)
         faults.push({
           line: lines.get(name) ?? 1,
-          message: `${name}: is no text or list of texts`,
+          message: `${name}: is no text or list of texts: a number goes between quotes`,
         });
       else fields.set(name, [...(fields.get(name) ?? []), value]);
     }

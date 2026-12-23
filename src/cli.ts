@@ -48,6 +48,7 @@ function command(args: string[], root: string, print: (line: string) => void): n
   if (name === "list") for (const line of list(qms, rest, values.tag)) print(line);
   if (name === "check") for (const line of report(qms)) print(line);
   if (name === "check") return qms.findings.some(({ gap }) => !gap) ? 1 : 0;
+  const said = new Set(rest);
   if (name === "show")
     for (const id of rest) {
       const entry = qms.entries.get(id);
@@ -55,7 +56,7 @@ function command(args: string[], root: string, print: (line: string) => void): n
         print(`no document has the ID ${id}: \`qms list\` gives them all`);
         return 1;
       }
-      for (const line of show(qms, entry)) print(line);
+      for (const line of show(qms, entry, said)) print(line);
     }
   return 0;
 }

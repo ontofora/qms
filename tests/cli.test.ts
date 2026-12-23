@@ -45,6 +45,12 @@ test("req-gaps-named: show gives the tests, and what keeps a need from being cov
   );
 });
 
+test("req-context-at-hand: show gives no statement twice", () => {
+  const { out } = qms(project(documents), "show", "need-a", "req-a", "spec-a");
+  for (const lead of ["Need A", "Requirement A", "Spec A"])
+    expect(out.split(`Lead of ${lead}.`)).toHaveLength(2);
+});
+
 test("show says which link or ID leads nowhere", () => {
   const root = project({ "req-a": doc(["satisfies: need-x"]) });
   expect(qms(root, "show", "req-a").out).toContain("satisfies need-x, which does not exist");
@@ -84,7 +90,7 @@ test("check fails on a fault, and not on what is not covered yet", () => {
   const { code, out } = qms(root, "check", "--results", join(root, "results.xml"));
   expect(code).toBe(1);
   expect(out).toStartWith(
-    'tests:1: "req-gone: x" opens with an ID that no requirement or specification has',
+    'tests:1: "req-gone: x" cites req-gone, which no requirement or specification has as its ID',
   );
 });
 

@@ -5,13 +5,13 @@ meets: req-gaps-named
 
 # How a test cites a document
 
-The name of a test opens with the ID of the requirement or specification that it verifies, or with several.
+The name of a test, or of a group around it, opens with the ID of the requirement or specification that it verifies.
 
-| Written as    | Example                                 |
-| ------------- | --------------------------------------- |
-| text          | `req-a, spec-b: a draft covers nothing` |
-| an identifier | `test_req_a_covers_nothing`             |
+| Written as | Example | Cites |
+| --- | --- | --- |
+| text | `req-a, spec-b: a draft covers nothing` | `req-a` and `spec-b` |
+| a group | `describe("req-a")` | `req-a`, for each test in it |
+| an identifier | `test_req_a_covers_nothing` | `req-a`, or `req-a-covers` if that exists: the longest ID that fits |
 
-- In an identifier, `_` stands for `-`. The longest ID that exists counts.
+- In text, an ID before `,` or `:` that no requirement or specification has is a fault. In an identifier nothing can tell an ID from a word, so there an unknown one cites nothing.
 - Results are JUnit XML, given with `--results`. A test that failed before a retry passed has failed, and one that was skipped did not run.
-- A name that opens like an ID that no requirement or specification has is a fault. Any other name cites nothing, which is fine.

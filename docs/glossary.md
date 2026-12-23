@@ -26,12 +26,12 @@ _Avoid_: spec for the plan of a piece of work
 **Decision**:
 Why this way was chosen and not another.
 
-**Holds**:
-Said of a **document** that a person agreed to. A draft does not hold yet, and a retired one no longer does.
-_Avoid_: accepted, approved, active
+**Agreed**:
+Said of a **document** that a person merged, so that others may build on it. A draft is not agreed yet, and a retired one no longer is.
+_Avoid_: accepted, approved, active, holds
 
 **Covered**:
-Said of a **document** that holds, when something below it does what it asks: for a **need** or a **risk**, requirements that are covered themselves; for a **requirement** or a **specification**, tests that passed.
+Said of an **agreed** **document** when everything that was agreed under it is covered too, down to tests that **cite** it and passed. It says that nothing is missing, not that the tests are good ones: a person judges that.
 _Avoid_: verified, proven
 
 **Cite**:

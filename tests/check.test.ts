@@ -19,6 +19,8 @@ test("req-faults-located, spec-document-file: sound documents have no fault", ()
     "spec-a": doc(["meets: req-a", "related: need-b"]),
     "dec-a": doc(["decides: [req-a, risk-a]"]),
     "dec-b": doc(["status: retired"]),
+    "dec-c": `\uFEFF${doc(["status: draft"])}`,
+    "dec-d": doc(["status: draft"]).replaceAll("\n", "\r\n"),
   };
   expect(messages(documents)).toEqual([]);
 });
@@ -58,7 +60,7 @@ test.each<[fault: string, name: string, text: string, message: string]>([
     "another status",
     "dec-a",
     doc(["status: accepted"]),
-    "2: status: is draft or retired, or left out when the document holds: accepted",
+    "2: status: is draft or retired, or left out when the document is agreed: accepted",
   ],
   [
     "two statuses",
@@ -71,7 +73,7 @@ test.each<[fault: string, name: string, text: string, message: string]>([
     "a nested field",
     "dec-a",
     doc(["decides:", "  first: need-a"]),
-    "2: decides: is no text or list of texts",
+    "2: decides: is no text or list of texts: a number goes between quotes",
   ],
   [
     "a field given twice",
@@ -88,20 +90,63 @@ test.each<[fault: string, name: string, text: string, message: string]>([
   [
     "no lead",
     "dec-a",
-    "# Title\n\n## Options\n\nText.\n",
-    "1: has no text under its title that says what it states",
+    "---\nstatus: draft\n---\n# Title\n\n## Options\n\nText.\n",
+    "4: has no text under its title that says what it states",
   ],
-  ["no reason", "req-a", doc([]), "3: satisfies no need and controls no risk"],
+  [
+    "a link as a path",
+    "req-a",
+    doc(["satisfies: ./need-a"]),
+    "2: satisfies: no need has this ID: ./need-a",
+  ],
+  [
+    "a number",
+    "need-b",
+    doc(["status: draft", "tags: [1.10]"]),
+    "3: tags: is no text or list of texts: a number goes between quotes",
+  ],
+  [
+    "what the tool itself states",
+    "need-b",
+    doc(["status: draft", "coveredBy: me"]),
+    "3: coveredBy: is no field of this type of document: me",
+  ],
+  [
+    "a title as a field",
+    "need-b",
+    "---\nstatus: draft\ntitle: B\n---\n# B\n\nLead.\n",
+    "3: title: is no field of this type of document: B",
+  ],
+  [
+    "a specification without a reason",
+    "spec-a",
+    doc([]),
+    "3: meets no requirement that still stands",
+  ],
+  ["a decision without a reason", "dec-a", doc([]), "3: decides nothing that still stands"],
+  ["no reason", "req-a", doc([]), "3: satisfies no need and controls no risk that still stands"],
   [
     "no verification",
     "req-a",
     doc(["satisfies: need-a"], "Title", ""),
-    "4: has no `## Verification` that says how we will know it holds",
+    "4: has no `## Verification` that says how we will know that it does what it says",
   ],
 ])("req-faults-located: %s is one fault, at its line", (_, name, text, message) => {
   expect(messages({ "need-a": doc(["status: draft"]), [name]: text })).toEqual([
     `${name}.md:${message}`,
   ]);
+});
+
+test("req-faults-located: a requirement whose only need is retired has no reason left", () => {
+  const documents = { "need-a": doc(["status: retired"]), "req-a": doc(["satisfies: need-a"]) };
+  expect(messages(documents)).toEqual([
+    "req-a.md:4: satisfies no need and controls no risk that still stands",
+  ]);
+});
+
+test("spec-document-file: only what opens the file is front matter", () => {
+  const { title, body } = readDocument("dec-a", "dec-a.md", "# Title\n\n---\na: b\n---\nText\n");
+  expect([title, body]).toEqual(["Title", "# Title\n\n---\na: b\n---\nText"]);
 });
 
 test("req-faults-located: a file that is no document is a fault", () => {

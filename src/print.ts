@@ -23,13 +23,18 @@ export function list(qms: Qms, words: string[], tags: string[]): string[] {
   );
 }
 
-/** A document in full, what it links to with what that states, and the names of what links to it. */
-export function show(qms: Qms, entry: Entry): string[] {
+/**
+ * A document in full, what it links to with what that states, and the names of what links to it.
+ * `said` holds the IDs whose statement is given already, and gets those that this gives.
+ */
+export function show(qms: Qms, entry: Entry, said: Set<string>): string[] {
   const about = [entry.type.label, entry.status, ...tagsOf(entry).map((tag) => `#${tag}`)];
   const related = entry.relations.flatMap(({ reads, id, up }) => {
     const other = qms.entries.get(id);
     if (!other) return [`${reads} ${id}, which does not exist`];
-    return [`${reads} ${nameOf(other)}`, ...(up && other.lead ? [indent(other.lead)] : [])];
+    const states = up && !said.has(id) && other.lead !== "";
+    said.add(id);
+    return [`${reads} ${nameOf(other)}`, ...(states ? [indent(other.lead)] : [])];
   });
   const tests = entry.tests.map(({ name, outcome }) => `test ${outcome}: ${name}`);
   const open = entry.openAt.filter((id) => id !== entry.id);

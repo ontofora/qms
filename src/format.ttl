@@ -6,36 +6,42 @@
 # qms:prefix     what the ID of such a document starts with
 # qms:gap        what is missing when nothing covers it
 # qms:tested     whether a test may cite it
+# qms:reasonless what is wrong when it links to nothing that still stands as its reason
 # sh:name        a link, read from the document that states it; qms:inverse reads it from the other end
 # sh:message     what `qms check` says; the value at fault follows it
 #
-# A document without a status holds. A draft may be incomplete, and a draft or a retired document
+# `qms:` is what a front matter may state, `stated:` what the tool states or these rules derive.
+#
+# A document without a status is agreed. A draft may be incomplete, and a draft or a retired document
 # covers nothing.
 
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix qms: <https://ontofora.github.io/qms#> .
+@prefix stated: <https://ontofora.github.io/qms/stated#> .
 
 qms:format a sh:ShapesGraph ;
     sh:entailment sh:RulesEntailment ;
-    sh:declare [ sh:prefix "qms" ; sh:namespace "https://ontofora.github.io/qms#" ] .
+    sh:declare
+        [ sh:prefix "qms" ; sh:namespace "https://ontofora.github.io/qms#" ] ,
+        [ sh:prefix "stated" ; sh:namespace "https://ontofora.github.io/qms/stated#" ] .
 
 # ---- Every document
 
 qms:Document a sh:NodeShape , rdfs:Class ;
     rdfs:label "document" ;
     sh:property
-        [ sh:path qms:title ; sh:minCount 1 ; sh:message "has no title: a line that starts with `# `" ] ,
-        [ sh:path qms:lead ; sh:minCount 1 ; sh:message "has no text under its title that says what it states" ] ,
-        [ sh:path qms:section ] ,
+        [ sh:path stated:title ; sh:minCount 1 ; sh:message "has no title: a line that starts with `# `" ] ,
+        [ sh:path stated:lead ; sh:minCount 1 ; sh:message "has no text under its title that says what it states" ] ,
+        [ sh:path stated:section ] ,
         [ sh:path qms:tags ] ,
-        [ sh:path qms:status ; sh:in ( "draft" "retired" ) ; sh:message "is draft or retired, or left out when the document holds" ] ,
+        [ sh:path qms:status ; sh:in ( "draft" "retired" ) ; sh:message "is draft or retired, or left out when the document is agreed" ] ,
         [ sh:path qms:status ; sh:maxCount 1 ; sh:message "is given more than once" ] ,
         [ sh:path qms:related ; sh:name "related to" ; qms:inverse "related to" ; sh:class qms:Document ; sh:message "no document has this ID" ] ,
-        [ sh:path qms:coveredBy ] ,
-        [ sh:path qms:openAt ] ;
+        [ sh:path stated:coveredBy ] ,
+        [ sh:path stated:openAt ] ;
     sh:rule qms:Cover , qms:OpenHere , qms:OpenBelow ;
-    sh:sparql qms:Gap , qms:Open .
+    sh:sparql qms:Reasonless , qms:Gap , qms:Open .
 
 qms:KnownFields a sh:NodeShape ;
     sh:targetClass qms:Document ;
@@ -60,65 +66,70 @@ qms:Requirement a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
     rdfs:label "requirement" ; qms:prefix "req" ;
     rdfs:comment "What must hold, whatever the solution?" ;
     qms:gap "no test cites it or a specification that meets it" ; qms:tested true ;
+    qms:reasonless "satisfies no need and controls no risk that still stands" ;
     sh:property
         [ sh:path qms:satisfies ; sh:name "satisfies" ; qms:inverse "satisfied by" ; sh:class qms:Need ; sh:message "no need has this ID" ] ,
         [ sh:path qms:controls ; sh:name "controls" ; qms:inverse "controlled by" ; sh:class qms:Risk ; sh:message "no risk has this ID" ] ;
-    sh:sparql qms:RequirementHasReason , qms:RequirementSaysHowWeKnow .
+    sh:sparql qms:RequirementSaysHowWeKnow .
 
 qms:Specification a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
     rdfs:label "specification" ; qms:prefix "spec" ;
     rdfs:comment "What exactly do others rely on?" ;
     qms:gap "no test cites it" ; qms:tested true ;
+    qms:reasonless "meets no requirement that still stands" ;
     sh:property [ sh:path qms:meets ; sh:name "meets" ; qms:inverse "met by" ; sh:class qms:Requirement ; sh:message "no requirement has this ID" ] .
 
 qms:Decision a sh:NodeShape , rdfs:Class ; rdfs:subClassOf qms:Document ;
     rdfs:label "decision" ; qms:prefix "dec" ;
     rdfs:comment "Why this way and not another?" ;
+    qms:reasonless "decides nothing that still stands" ;
     sh:property [ sh:path qms:decides ; sh:name "decides" ; qms:inverse "decided by" ; sh:class qms:Document ; sh:message "no document has this ID" ] .
 
 # The tests that cite one document: stated from the test results, never a file.
 qms:Tests a rdfs:Class .
 
-# ---- What a document that holds has to say
+# ---- What an agreed document has to say
 
-qms:RequirementHasReason a sh:SPARQLConstraint ; sh:prefixes qms:format ;
-    sh:message "satisfies no need and controls no risk" ;
-    sh:select """SELECT $this WHERE {
+qms:Reasonless a sh:SPARQLConstraint ; sh:prefixes qms:format ;
+    sh:message "{?message}" ;
+    sh:select """SELECT $this ?message WHERE {
+        $this a/qms:reasonless ?message
         FILTER NOT EXISTS { $this qms:status ?status }
-        FILTER NOT EXISTS { $this qms:satisfies ?need }
-        FILTER NOT EXISTS { $this qms:controls ?risk } }""" .
+        FILTER NOT EXISTS {
+            VALUES ?link { qms:satisfies qms:controls qms:meets qms:decides }
+            $this ?link ?reason FILTER NOT EXISTS { ?reason qms:status "retired" } } }""" .
 
 qms:RequirementSaysHowWeKnow a sh:SPARQLConstraint ; sh:prefixes qms:format ;
-    sh:message "has no `## Verification` that says how we will know it holds" ;
+    sh:message "has no `## Verification` that says how we will know that it does what it says" ;
     sh:select """SELECT $this WHERE {
         FILTER NOT EXISTS { $this qms:status ?status }
-        FILTER NOT EXISTS { $this qms:section "Verification" } }""" .
+        FILTER NOT EXISTS { $this stated:section "Verification" } }""" .
 
 # ---- What is not covered yet
 #
 # A document is open at each document below it, or at itself, that nothing covers or whose tests failed.
 
 qms:Cover a sh:SPARQLRule ; sh:layer 1 ; sh:prefixes qms:format ;
-    sh:construct """CONSTRUCT { $this qms:coveredBy ?by } WHERE {
-        VALUES ?link { qms:parent qms:satisfies qms:controls qms:meets qms:verifies }
+    sh:construct """CONSTRUCT { $this stated:coveredBy ?by } WHERE {
+        VALUES ?link { qms:parent qms:satisfies qms:controls qms:meets stated:verifies }
         ?by ?link $this FILTER NOT EXISTS { ?by qms:status ?status } }""" .
 
 qms:OpenHere a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
-    sh:construct """CONSTRUCT { $this qms:openAt $this } WHERE {
+    sh:construct """CONSTRUCT { $this stated:openAt $this } WHERE {
         $this a/qms:gap ?gap
         FILTER NOT EXISTS { $this qms:status ?status }
-        FILTER (NOT EXISTS { $this qms:coveredBy ?by } || EXISTS { $this qms:coveredBy/qms:failed ?failed }) }""" .
+        FILTER (NOT EXISTS { $this stated:coveredBy ?by } || EXISTS { $this stated:coveredBy/stated:failed ?failed }) }""" .
 
 qms:OpenBelow a sh:SPARQLRule ; sh:layer 2 ; sh:prefixes qms:format ;
-    sh:construct """CONSTRUCT { $this qms:openAt ?at } WHERE {
-        $this qms:coveredBy/qms:openAt ?at FILTER NOT EXISTS { $this qms:status ?status } }""" .
+    sh:construct """CONSTRUCT { $this stated:openAt ?at } WHERE {
+        $this stated:coveredBy/stated:openAt ?at FILTER NOT EXISTS { $this qms:status ?status } }""" .
 
 qms:Gap a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Warning ;
     sh:message "{?gap}" ;
     sh:select """SELECT $this ?gap WHERE {
-        $this qms:openAt $this ; a/qms:gap ?missing .
-        BIND(IF(EXISTS { $this qms:coveredBy ?by }, "a test that cites it failed", ?missing) AS ?gap) }""" .
+        $this stated:openAt $this ; a/qms:gap ?missing .
+        BIND(IF(EXISTS { $this stated:coveredBy ?by }, "a test that cites it failed", ?missing) AS ?gap) }""" .
 
 qms:Open a sh:SPARQLConstraint ; sh:prefixes qms:format ; sh:severity sh:Info ;
     sh:message "open" ;
-    sh:select "SELECT $this ?value WHERE { $this qms:openAt ?value }" .
+    sh:select "SELECT $this ?value WHERE { $this stated:openAt ?value }" .
