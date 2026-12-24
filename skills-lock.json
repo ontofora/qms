@@ -6,6 +6,13 @@
       "skillPath": "skills/pydantic/SKILL.md",
       "source": "pydantic/skills",
       "sourceType": "github"
+    },
+    "typer": {
+      "commit": "22c3b597b15ea3d154108adaff709ac3de299fcb",
+      "computedHash": "9e18ded81607670a142917bd090a9d53fd42980154bf48f579f1f40eb0ba368f",
+      "skillPath": "typer/.agents/skills/typer/SKILL.md",
+      "source": "fastapi/typer",
+      "sourceType": "github"
     }
   },
   "version": 2
