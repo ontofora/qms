@@ -25,7 +25,7 @@ An agreed requirement has `## Verification`: how we will know that it holds. A t
 
 An automated test verifies a requirement or specification when its name opens with the ID:
 `req-x: words`, or `test_req_x__words`. In code, put the ID in a comment where a change would
-break what was agreed.
+break what was agreed: nothing checks it, but a search finds it.
 """
 
 
@@ -38,7 +38,6 @@ def main(arguments: list[str] | None = None) -> int:
     results.add_argument(
         "--results",
         action="append",
-        default=[],
         type=Path,
         metavar="JUNIT_XML",
         help="the results of a test run just made; can be repeated",
@@ -53,7 +52,8 @@ def main(arguments: list[str] | None = None) -> int:
     )
     given = parser.parse_args(arguments)
     try:
-        qms = read_qms(Path(), [file.read_text(encoding="utf-8") for file in given.results])
+        junit = given.results and [file.read_text(encoding="utf-8") for file in given.results]
+        qms = read_qms(Path(), junit)
     except (OSError, ValueError) as error:
         code, said = 2, f"qms: {error}"
     else:
@@ -65,16 +65,12 @@ def main(arguments: list[str] | None = None) -> int:
 def show(qms: Qms, words: list[str]) -> tuple[int, str]:
     """All documents, those with these IDs in full, or the names of those with all these words."""
     if not words:
-        said = overview(qms)
-    elif all(word in qms.documents for word in words):
-        said = "\n\n\n".join(full(qms, qms.documents[word]) for word in words)
-    else:
-        said = "\n".join(line(qms, document) for document in search(qms, words))
-    found = bool(said) or not words
-    lines = [said] if said else [f"no valid document has {' and '.join(words)}"] if words else []
-    if qms.faults:
-        lines.append(f"{len(qms.faults)} faults: `qms check` names them")
-    return 0 if found else 1, "\n".join(lines)
+        return 0, overview(qms)
+    if all(word in qms.documents for word in words):
+        return 0, "\n\n\n".join(full(qms, qms.documents[word]) for word in words)
+    if found := search(qms, words):
+        return 0, "\n".join(line(qms, document) for document in found)
+    return 1, f"no valid document has {' and '.join(words)}"
 
 
 def check(qms: Qms) -> tuple[int, str]:

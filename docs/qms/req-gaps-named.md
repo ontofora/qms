@@ -9,4 +9,4 @@ The tool shall name each agreed need and risk that no agreed requirement is ther
 
 ## Verification
 
-A requirement with a passing test is covered. Without a test, with one that failed, or with one that a person still has to do, it is named, with which of these it is. A draft covers nothing. Test results that are cut off are refused, not counted.
+A requirement with a passing test is covered. Without a test, with one that failed, or with one that a person still has to do, it is named, with which of these it is. A draft covers nothing. Neither does a skipped test, or a specification under a requirement. Test results that are cut off are refused.

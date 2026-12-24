@@ -25,12 +25,12 @@ class Page:
     path: Path
     title: str
     statement: str  # The text between the title and the first section.
-    sections: tuple[str, ...]
+    sections: tuple[str, ...]  # Those with something in them.
     text: str  # All of it, the title too.
 
 
 def id_of(*prefixes: str) -> AfterValidator:
-    """A link: the ID of a document with one of these prefixes, and not a retired one."""
+    """A link: the ID of a document with one of these prefixes, agreed if this one is agreed."""
 
     def check(target: str, info: ValidationInfo) -> str:
         assert isinstance(info.context, dict)  # noqa: S101 - read_qms gives the status of each ID.
@@ -39,8 +39,9 @@ def id_of(*prefixes: str) -> AfterValidator:
             *names, last = (TYPES[prefix].__name__.lower() for prefix in prefixes)
             message = f"no {', '.join(names)}{' or ' if names else ''}{last} has the ID {target}"
             raise ValueError(message)
-        if statuses[target] == "retired" and info.data.get("status") != "retired":
-            message = f"{target} is retired"
+        # `data` holds the fields above this one that are valid.
+        if info.data.get("status", "faulty") is None and statuses[target] is not None:
+            message = f"{target} is not agreed: {statuses[target]}"
             raise ValueError(message)
         return target
 

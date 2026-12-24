@@ -52,7 +52,8 @@ def ids_in(name: str) -> list[str]:
     found: list[str] = []
     for part in re.split(r" > |::", bare):
         if re.fullmatch(r"\w+", part):
-            *heads, _ = part.removeprefix("test_").replace("__", " ").replace("_", "-").split()
+            words = part.removeprefix("test_").replace("__", " ").replace("_", "-")
+            heads = words.split()[:-1]  # The last is what the test is about.
         else:
             heads = [head.strip() for head in part.partition(":")[0].split(",")]
         found += leading(heads)

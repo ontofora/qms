@@ -8,7 +8,7 @@ lazy from collections.abc import Iterable
 from pydantic import ValidationError
 
 from ontofora_qms.documents import TYPES, Document, Need, Requirement, Risk, Specification, Test
-from ontofora_qms.files import Fault, File, read_file
+from ontofora_qms.files import Fault, File, UnreadableError, read_file
 from ontofora_qms.results import Result, read_results
 
 FOLDER = Path("docs/qms")
@@ -46,27 +46,34 @@ class Qms:
         if isinstance(document, Need | Risk):
             covered = any(isinstance(other, Need | Requirement) for other in under)
             return None if covered else "no requirement is there for it"
-        specified = any(isinstance(other, Specification) for other in under)
-        return None if specified or self.results is None else "no test cites it"
+        identifier = f"test_{document.id.replace('-', '_')}__"
+        no_test = f"no test that ran has a name that opens with `{document.id}:` or `{identifier}`"
+        return None if self.results is None else no_test
 
 
-def read_qms(root: Path, junit: Iterable[str] = ()) -> Qms:
+def read_qms(root: Path, junit: Iterable[str] | None = None) -> Qms:
     """Reads the documents of the project at `root`, with the JUnit XML of a test run just made."""
-    results = [result for text in junit for result in read_results(text)] or None
+    folder = root / FOLDER
+    if not folder.is_dir():
+        message = f"there is no folder {FOLDER} here"
+        raise FileNotFoundError(message)
+    results = None if junit is None else [one for text in junit for one in read_results(text)]
     files: dict[str, File] = {}
     faults: list[Fault] = []
-    for path in sorted((root / FOLDER).glob("*.md")):
+    for path in sorted(folder.rglob("*.md")):
         shown = path.relative_to(root)
-        if NAME.fullmatch(path.stem):
+        if path.parent != folder or not NAME.fullmatch(path.stem):
+            example = f"{FOLDER}/dec-late-fee.md, its first word one of {', '.join(TYPES)}"
+            faults.append(Fault(f"{shown}:1", f"a document is named like {example}"))
+            continue
+        try:
             files[path.stem] = read_file(path, shown)
-        else:
-            faults.append(Fault(shown, 1, f"its name is not {', '.join(TYPES)} and `-words`"))
+        except UnreadableError as error:
+            line, message = error.args
+            faults.append(Fault(f"{shown}:{line}", message))
     statuses = {name: file.fields.get("status") for name, file in files.items()}
     documents: dict[str, Document] = {}
     for name, file in files.items():
-        faults += file.faults
-        if file.faults:
-            continue
         kind = TYPES[name.partition("-")[0]]
         try:
             # The page first: a field with that name takes its place, and is a fault.
@@ -74,12 +81,12 @@ def read_qms(root: Path, junit: Iterable[str] = ()) -> Qms:
             documents[name] = kind.model_validate(fields, context=statuses)
         except ValidationError as error:
             faults += faults_in(error, file)
-    for result in results or []:
-        faults += [
-            Fault(FOLDER, 1, f"the test `{result.name}` cites {cited}, which does not exist")
-            for cited in result.opens_with
-            if cited not in files
-        ]
+    faults += [
+        Fault(f"test `{result.name}`", f"cites {cited}, which does not exist")
+        for result in results or []
+        for cited in result.opens_with
+        if cited not in files
+    ]
     return Qms(documents, faults, results)
 
 
@@ -91,6 +98,8 @@ def faults_in(error: ValidationError, file: File) -> list[Fault]:
         message = found["msg"].removeprefix("Value error, ")
         if found["type"] == "extra_forbidden" or "page" in file.fields:
             message = f"a {error.title.lower()} has no such field"
+        elif field == "status":
+            message = "is draft or retired, or left out once a person agreed"
         shown = message if field == "page" else f"{field}: {message}"
-        faults.append(Fault(file.page.path, file.lines[field], shown))
+        faults.append(Fault(f"{file.page.path}:{file.lines[field]}", shown))
     return faults

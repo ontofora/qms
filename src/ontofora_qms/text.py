@@ -23,6 +23,10 @@ def overview(qms: Qms) -> str:
     rest = [one for one in documents if one not in needs]  # Such as a draft without a reason yet.
     lines = [text for need in needs for text in branch(need, 0)]
     lines += [text for one in rest if one.id not in seen for text in branch(one, 0)]
+    if qms.faults:
+        lines.append(
+            f"{len(qms.faults)} faults, which `qms check` names: what has one is not shown"
+        )
     return "\n".join(lines)
 
 

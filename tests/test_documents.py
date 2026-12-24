@@ -17,9 +17,14 @@ def doc(*fields: str, title: str = "# Title", sections: str = "") -> str:
     return f"---\n{head}---\n\n{title}\n\nStatement.\n\n{sections}"
 
 
+STEPS = "## Steps\n\nTry it.\n\n"
 VERIFICATION = "## Verification\n\nTry it.\n"
 NOTHING = "1: a document has a title, `# ...`, and under it what it states"
-NO_NAME = "1: its name is not need, risk, req, spec, dec, test and `-words`"
+FRONT = "1: front matter starts on the first line, and ends with a line `---`"
+NO_NAME = (
+    "1: a document is named like docs/qms/dec-late-fee.md, "
+    "its first word one of need, risk, req, spec, dec, test"
+)
 VALID = {
     "need-a": NEED,
     "need-b": doc("because: need-a"),
@@ -27,7 +32,7 @@ VALID = {
     "req-a": doc("because: [need-a, risk-a]", "tags: cli", sections=VERIFICATION),
     "spec-a": doc("because: req-a"),
     "dec-a": doc("because: [spec-a, risk-a]"),
-    "test-a": doc("because: req-a", "outcome: passed", sections="## Steps\n\n## Result\n"),
+    "test-a": doc("because: req-a", "outcome: passed", sections=STEPS + "## Result\n\nSeen.\n"),
     "risk-old": doc("status: retired", "because: need-old"),
     "need-old": doc("status: retired"),
     "req-draft": doc("status: draft"),
@@ -53,7 +58,7 @@ def test_req_faults_located__a_project_without_faults(project: Project) -> None:
         (
             "need-c",
             doc("tags: [a]", "status: done"),
-            "3: status: Input should be 'draft' or 'retired'",
+            "3: status: is draft or retired, or left out once a person agreed",
         ),
         ("need-c", doc("satisfise: need-a"), "2: satisfise: a need has no such field"),
         ("need-c", doc("page: need-a"), "2: a need has no such field"),
@@ -78,13 +83,13 @@ def test_req_faults_located__a_project_without_faults(project: Project) -> None:
         ),
         (
             "test-c",
-            doc("because: dec-a", sections="## Steps\n"),
+            doc("because: dec-a", sections=STEPS),
             "2: because: no need, requirement or specification has the ID dec-a",
         ),
         (
             "req-c",
             doc("because: risk-old", sections=VERIFICATION),
-            "2: because: risk-old is retired",
+            "2: because: risk-old is not agreed: retired",
         ),
         ("dec-c", doc("tags: [a]"), "5: has no `because`, what it is there for"),
         ("req-c", doc("because: need-a"), "5: has no `## Verification`"),
@@ -100,6 +105,45 @@ def test_req_faults_located__a_project_without_faults(project: Project) -> None:
 )
 def test_req_faults_located__one_fault(project: Project, name: str, text: str, fault: str) -> None:
     assert faults(project(VALID | {name: text})) == [f"{name}.md:{fault}"]
+
+
+@pytest.mark.parametrize(
+    ("text", "fault"),
+    [
+        (doc("because: req-draft"), "2: because: req-draft is not agreed: draft"),
+        (
+            doc("because: need-a", sections="## Verification\n\n## Background\n\nWords.\n"),
+            "5: has no `## Verification`",
+        ),
+        ("\n" + doc("because: need-a"), FRONT),
+        (doc("because: need-a").replace("---\n\n", "\n", 1), FRONT),
+        (doc("because: need-a\x1b"), "1: front matter: is no text"),
+    ],
+)
+def test_req_faults_located__what_reads_as_agreed_but_is_not(
+    project: Project, text: str, fault: str
+) -> None:
+    name = "dec-c" if "req-draft" in text else "req-c"
+    assert faults(project(VALID | {name: text})) == [f"{name}.md:{fault}"]
+
+
+def test_a_draft_may_rest_on_a_draft(project: Project) -> None:
+    text = doc("status: draft", "because: need-b")
+    assert faults(project({"need-b": doc("status: draft"), "req-c": text})) == []
+
+
+def test_req_faults_located__files_that_are_no_documents(project: Project) -> None:
+    root = project({"need-a": NEED})
+    folder = root / "docs/qms"
+    (folder / "need-b.md").write_bytes("# Café\n\nWords.\n".encode("latin-1"))
+    (folder / "more").mkdir()
+    (folder / "more/need-c.md").write_text(NEED)
+    assert faults(root) == [f"more/need-c.md:{NO_NAME}", "need-b.md:1: is not UTF-8"]
+
+
+def test_a_project_without_documents_is_no_project_without_faults(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="no folder docs/qms"):
+        read_qms(tmp_path)
 
 
 def test_req_faults_located__each_link_that_is_wrong_is_named(project: Project) -> None:

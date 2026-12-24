@@ -22,6 +22,7 @@ from ontofora_qms.results import ids_in, read_results
         ("test_req_headers", []),
         ("test_words__req_a__words", []),
         ("need-a: words", []),
+        ("test_", []),
         ("", []),
     ],
 )
