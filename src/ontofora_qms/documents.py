@@ -5,6 +5,7 @@ a document answers.
 """
 
 from dataclasses import dataclass
+from functools import cached_property
 from typing import ClassVar, Literal
 lazy from pathlib import Path
 
@@ -41,7 +42,7 @@ class Document(BaseModel):
     tags: list[str] = []
     because: list[str] = Field(default=[], validate_default=True)  # What it is there for.
 
-    @property
+    @cached_property
     def id(self) -> str:
         """The name of its file, which starts with the prefix of its type."""
         return self.page.path.stem
