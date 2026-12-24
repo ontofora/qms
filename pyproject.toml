@@ -1,0 +1,40 @@
+[build-system]
+requires = ["uv_build>=0.13,<1"] # Up to 1: uv.lock does not hold it, so nothing would move a narrower bound.
+build-backend = "uv_build"
+
+[project]
+name = "ontofora-qms"
+version = "0.1.0"
+description = "Links why a product exists to the tests that prove it"
+readme = "README.md"
+requires-python = ">=3.15"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
+dependencies = [
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.5",
+]
+
+[project.scripts]
+qms = "ontofora_qms.cli:main"
+
+[project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
+Source = "https://github.com/ontofora/qms"
+Issues = "https://github.com/ontofora/qms/issues"
+Changelog = "https://github.com/ontofora/qms/blob/main/CHANGELOG.md"
+
+[dependency-groups] # Without versions: uv.lock holds them.
+dev = [
+    "complexipy",
+    "hypothesis",
+    "mutmut",
+    "pytest",
+    "pytest-cov",
+    "pytest-randomly",
+    "ruff",
+    "tach",
+    "ty",
+    "types-pyyaml",
+    "vulture",
+]

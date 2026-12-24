@@ -1,0 +1,62 @@
+import pytest
+
+from ontofora_qms.results import ids_in, read_results
+
+
+@pytest.mark.parametrize(
+    ("name", "ids"),
+    [
+        ("req-a: words", ["req-a"]),
+        ("req-a, spec-c: words", ["req-a", "spec-c"]),
+        ("req-a: words, spec-c: words", ["req-a"]),
+        ("req-a", ["req-a"]),
+        ("login > req-a: words", ["req-a"]),
+        ("req-a > spec-c: words", ["req-a", "spec-c"]),
+        ("test_req_a__words", ["req-a"]),
+        ("test_req_a_b__spec_c__words", ["req-a-b", "spec-c"]),
+        ("test_req_a__words[x::spec-c: y]", ["req-a"]),
+        ("login::tests::req_a__words", ["req-a"]),
+        ("req_a__words::case_1", ["req-a"]),
+        ("words about req-a", []),
+        ("words, req-a: words", []),
+        ("test_req_headers", []),
+        ("test_words__req_a__words", []),
+        ("need-a: words", []),
+        ("", []),
+    ],
+)
+def test_req_gaps_named__a_test_verifies_what_its_name_opens_with(
+    name: str, ids: list[str]
+) -> None:
+    assert ids_in(name) == ids
+
+
+JUNIT = """<?xml version="1.0"?><testsuites><testsuite name="s">
+<testcase classname="req-a" name="a &lt;b&gt;"/>
+<testcase name="fails"><failure message="x"/></testcase>
+<testcase name="errors"><error/></testcase>
+<testcase name="retried"><flakyFailure/></testcase>
+<testcase name="later"><skipped/></testcase>
+</testsuite></testsuites>"""
+
+
+def test_results_are_read_from_junit_xml() -> None:
+    results = read_results(JUNIT)
+    assert [(result.name, result.passed) for result in results] == [
+        ("a <b>", True),
+        ("fails", False),
+        ("errors", False),
+        ("retried", False),
+    ]
+    assert results[0].cites("req-a")
+
+
+@pytest.mark.parametrize("text", ["", "words", JUNIT[:-20], JUNIT[:200]])
+def test_req_gaps_named__results_that_are_cut_off_are_refused(text: str) -> None:
+    with pytest.raises(ValueError, match="no whole JUnit XML"):
+        read_results(text)
+
+
+def test_req_gaps_named__results_without_a_test_are_refused() -> None:
+    with pytest.raises(ValueError, match="hold no test"):
+        read_results("<testsuites/>")

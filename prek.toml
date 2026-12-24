@@ -20,15 +20,18 @@ hooks = [
 ]
 
 [[repos]]
-repo = "local" # TypeScript.
+repo = "local" # Python. `--locked` fails when uv.lock is behind.
 hooks = [
-    { id = "bun-lock", name = "bun install", entry = "bun install --frozen-lockfile --dry-run", language = "system", files = '(^|/)(package\.json|bun\.lock)$', pass_filenames = false },
-    { id = "bun-lint-fix", name = "bun lint --fix", entry = "bun lint --fix", language = "system", types_or = ["ts", "tsx", "javascript"], stages = ["manual"] },
-    { id = "bun-fmt-fix", name = "bun fmt", entry = "bun fmt", language = "system", types_or = ["ts", "tsx", "javascript"], stages = ["manual"] },
-    { id = "bun-fmt", name = "bun fmt", entry = "bun fmt --check", language = "system", types_or = ["ts", "tsx", "javascript"] },
-    { id = "bun-lint", name = "bun lint", entry = "bun lint --max-warnings 0", language = "system", types_or = ["ts", "tsx", "javascript"], pass_filenames = false },
-    { id = "bun-check", name = "bun check", entry = "bun check", language = "system", types_or = ["ts", "tsx", "javascript"], pass_filenames = false },
-    { id = "knip", name = "knip", entry = "bun --bun knip", language = "system", files = '(\.[jt]sx?|(^|/)package\.json)$', pass_filenames = false },
+    { id = "uv-lock", name = "uv lock", entry = "uv lock --check", language = "system", files = '(^|/)(pyproject\.toml|uv\.lock)$', pass_filenames = false },
+    { id = "ruff-fix", name = "ruff check --fix", entry = "uv run --locked ruff check --fix-only", language = "system", types = ["python"], stages = ["manual"] },
+    { id = "ruff-format-fix", name = "ruff format", entry = "uv run --locked ruff format", language = "system", types = ["python"], stages = ["manual"] },
+    { id = "ruff-check", name = "ruff check", entry = "uv run --locked ruff check", language = "system", types = ["python"] },
+    { id = "ruff-format", name = "ruff format", entry = "uv run --locked ruff format --check", language = "system", types = ["python"] },
+    { id = "ty", name = "ty", entry = "uv run --locked ty check", language = "system", types = ["python"], pass_filenames = false },
+    { id = "tach", name = "tach", entry = "uv run --locked tach check-external", language = "system", files = '(\.pyi?|(^|/)pyproject\.toml)$', pass_filenames = false },
+    { id = "tach-modules", name = "tach, between modules", entry = "uv run --locked tach check", language = "system", files = '(\.pyi?|(^|/)tach\.toml)$', pass_filenames = false },
+    { id = "vulture", name = "vulture", entry = "uv run --locked vulture --config vulture.toml", language = "system", files = '(^|/)src/.*\.py$', pass_filenames = false },
+    { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"] },
 ]
 
 [[repos]]

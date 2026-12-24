@@ -1,6 +1,6 @@
 # AGENTS.md
 
-@ontofora/qms: Links why a product exists to the tests that prove it
+ontofora-qms: Links why a product exists to the tests that prove it
 
 ## Map
 
@@ -8,6 +8,7 @@
 | --- | --- |
 | `src/`, `tests/` | the code, and its tests |
 | [docs/architecture.md](docs/architecture.md) | the parts, and what each is responsible for: read it before a change that touches more than one, and update it when a responsibility moves |
+| `docs/qms/` | what was agreed about this tool, and why: `uv run qms show` gives it all. Name a test after the requirement that it verifies, as `uv run qms --help` says |
 | [docs/glossary.md](docs/glossary.md) | the project's words: use them, and add one that the work brings up |
 | [docs/conventions.md](docs/conventions.md) | how to design, name and write: read it before you do any of these or review a change |
 | `justfile`, `prek.toml` | the commands, and the checks |
@@ -21,9 +22,7 @@
 - Where a check is wrong about a line, suppress it on that line alone, with the reason.
 - A commit message is a [Conventional Commit](https://www.conventionalcommits.org): the changelog and the next version come from it.
 
-## TypeScript
+## Python
 
-- What is published runs in node too.
-- A command is an executable `src/cli.ts`, named in `package.json` by `"bin": { "<command>": "./src/cli.ts" }` and in `exports`, as the build starts from those.
-- After `bun add`, change the version it wrote to `latest` and run `bun install`: `bun.lock` holds it. Keep the version of what a published package needs to run: its users do not get the lock file.
-- Where a rule holds for any input, test it with fast-check.
+- `uv add --raw <name>` leaves the version to `uv.lock`; add `--dev` for a tool. Leave `--raw` out for what a published package needs to run: its users do not get the lock file.
+- Where a rule holds for any input, test it with hypothesis.

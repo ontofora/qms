@@ -1,0 +1,3 @@
+# https://docs.astral.sh/uv/reference/settings/
+python-preference = "only-managed"
+exclude-newer = "7 days" # A compromised release is usually caught within days.

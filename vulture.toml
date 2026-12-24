@@ -1,0 +1,7 @@
+# Code that nothing uses, not even a test: https://github.com/jendrikseipp/vulture#configuration
+# What only others use, as a field that a client reads, says so: `# noqa: V107 - the client reads it`.
+[tool.vulture]
+paths = ["src", "tests"]
+exclude = ["mutants"]
+ignore_decorators = ["@*"] # Whoever made the decorator calls the function.
+ignore_names = ["model_config", "cls"] # Pydantic reads the one and gives the other to a validator.

@@ -1,0 +1,15 @@
+# https://coverage.readthedocs.io/en/latest/config.html
+[run]
+branch = true
+source = .
+omit =
+    .*/*
+    mutants/*
+    tests/*
+
+[report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+# A module that no test imports counts too.
+include_namespace_packages = true

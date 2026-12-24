@@ -1,6 +1,9 @@
-node_modules/
-.stryker-tmp/
-reports/
+.venv/
+__pycache__/
+.*_cache/
+.coverage
+.hypothesis/
+mutants/
 .claude/worktrees/
 .env
 dist/

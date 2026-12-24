@@ -8,7 +8,7 @@ set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:
-    bun install ${CI:+--frozen-lockfile}
+    uv sync --all-packages ${CI:+--locked}
     prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
 
 # Rewrites what a tool can fix, then checks
@@ -23,30 +23,38 @@ check *paths:
 
 # The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
 test *args:
-    bun test "${@:---coverage}"
-
+    uv run --locked pytest "${@:---cov}"
 # What a release publishes, in dist/
 build:
-    bun build --library --outdir dist/lib
-    bun pm pack --cwd dist/lib --destination "$PWD/dist/ts"
+    uv build --out-dir dist/py
 
 # Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+[script]
 mutate:
-    bun --bun stryker run
+    rm -rf mutants # A second run would trust results that a changed constant made wrong.
+    uv run --locked mutmut run
+    uv run --locked mutmut export-cicd-stats
+    uv run --locked mutmut results # Those the tests missed: `uv run mutmut show <name>` shows one.
+    jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json > /dev/null
 
 # What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
-ci: check && test build
+ci: check && test build qms
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null
 
+# This project's own documents, checked against the tests as they are
+qms:
+    uv run --locked pytest --quiet --junit-xml=dist/tests.xml
+    uv run --locked qms check --results dist/tests.xml
+
 # No dependency with a known vulnerability. CI runs it every day
 audit:
-    bun audit --audit-level=high
+    uv audit --locked --preview-features audit-command
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
 release bump="auto":
     git-cliff --bump "$1" --output CHANGELOG.md
     version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
-    bun pm pkg set version="$version"
+    uv version "$version"
     echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."
