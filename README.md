@@ -8,7 +8,7 @@ What was agreed about a product, and why, is written down in short Markdown file
 
 ```sh
 uvx --from ontofora-qms qms --help            # how a document is written, and how a test cites one
-uvx --from ontofora-qms qms show              # everything agreed, one line each
+uvx --from ontofora-qms qms show              # every document, one line each
 uvx --from ontofora-qms qms show req-x        # one, with what surrounds it
 uvx --from ontofora-qms qms check --results tests.xml   # what is wrong, and what no test verifies
 ```
@@ -22,7 +22,7 @@ from pathlib import Path
 
 from ontofora_qms import overview, read_qms
 
-print(overview(read_qms(Path())))
+print(overview(read_qms(Path(), [Path("tests.xml")])))
 ```
 
 ## Work on it

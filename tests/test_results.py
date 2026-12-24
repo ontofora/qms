@@ -1,4 +1,7 @@
+lazy from pathlib import Path
+
 import pytest
+from hypothesis import given, strategies
 
 from ontofora_qms.results import ids_in, read_results
 
@@ -41,8 +44,14 @@ JUNIT = """<?xml version="1.0"?><testsuites><testsuite name="s">
 </testsuite></testsuites>"""
 
 
-def test_results_are_read_from_junit_xml() -> None:
-    results = read_results(JUNIT)
+@pytest.fixture
+def junit(tmp_path: Path) -> Path:
+    return tmp_path / "tests.xml"
+
+
+def test_results_are_read_from_junit_xml(junit: Path) -> None:
+    junit.write_text(JUNIT)
+    results = read_results(junit)
     assert [(result.name, result.passed) for result in results] == [
         ("a <b>", True),
         ("fails", False),
@@ -53,11 +62,19 @@ def test_results_are_read_from_junit_xml() -> None:
 
 
 @pytest.mark.parametrize("text", ["", "words", JUNIT[:-20], JUNIT[:200]])
-def test_req_gaps_named__results_that_are_cut_off_are_refused(text: str) -> None:
-    with pytest.raises(ValueError, match="no whole JUnit XML"):
-        read_results(text)
+def test_req_gaps_named__results_that_are_cut_off_are_refused(junit: Path, text: str) -> None:
+    junit.write_text(text)
+    with pytest.raises(ValueError, match=r"tests\.xml is no whole JUnit XML"):
+        read_results(junit)
 
 
-def test_req_gaps_named__results_without_a_test_are_refused() -> None:
-    with pytest.raises(ValueError, match="hold no test"):
-        read_results("<testsuites/>")
+def test_req_gaps_named__results_without_a_test_are_refused(junit: Path) -> None:
+    junit.write_text("<testsuites/>")
+    with pytest.raises(ValueError, match=r"tests\.xml holds no test"):
+        read_results(junit)
+
+
+@given(strategies.text())
+def test_any_name_can_be_read(name: str) -> None:
+    assert ids_in(f"req-a: {name}") == ["req-a"]
+    assert all(found.startswith(("req-", "spec-")) for found in ids_in(name))

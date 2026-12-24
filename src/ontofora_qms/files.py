@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass
-from typing import override
 lazy from pathlib import Path
 
 import yaml
@@ -13,29 +12,21 @@ FRONT = re.compile(r"---[ \t]*\n(.*?)^---[ \t]*(?:\n|\Z)", re.DOTALL | re.MULTIL
 
 
 @dataclass(frozen=True)
-class Fault:
-    """What is wrong, and where."""
-
-    place: str  # Such as `docs/qms/need-x.md:3`.
-    message: str
-
-    @override
-    def __str__(self) -> str:
-        """As editors and people read it."""
-        return f"{self.place}: {self.message}"
-
-
-@dataclass(frozen=True)
 class File:
     """A file as it was read, its fields not yet held against a type."""
 
     page: Page
     fields: dict[str, object]
-    lines: dict[str, int]  # Where each field is, and the title as `page`.
+    lines: dict[str, int]  # Where each field is, and the title under no name.
 
 
 class UnreadableError(Exception):
-    """A file that is no document: the line, and what is wrong there."""
+    """A file that is no document."""
+
+    def __init__(self, line: int, message: str) -> None:
+        """What is wrong, and at which line."""
+        super().__init__(message)
+        self.line = line
 
 
 def read_file(path: Path, shown: Path) -> File:
@@ -58,7 +49,7 @@ def read_file(path: Path, shown: Path) -> File:
     )
     sections = tuple(name for _, level, name, inside in parts if level > 1 and inside)
     page = Page(shown, title, statement, sections, body.strip())
-    return File(page, fields, {"page": above + line} | lines)
+    return File(page, fields, {"": above + line} | lines)
 
 
 def fields_in(front: str) -> tuple[dict[str, object], dict[str, int]]:
@@ -92,10 +83,10 @@ def parts_of(body: str) -> list[tuple[int, int, str, str]]:
     headings: list[tuple[int, int, str]] = []
     fence = ""
     for number, text in enumerate(texts, start=1):
-        if mark := re.match(r" {0,3}(`{3,}|~{3,})", text):
+        if mark := re.match(r" {0,3}(`{3,}|~{3,})(.*)", text):
             if not fence:
                 fence = mark[1]
-            elif mark[1].startswith(fence):
+            elif mark[1].startswith(fence) and not mark[2].strip():
                 fence = ""
         elif not fence and (heading := re.match(r"(#{1,2})\s+(.+?)\s*$", text)):
             headings.append((number, len(heading[1]), heading[2]))

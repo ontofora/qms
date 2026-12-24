@@ -37,7 +37,7 @@ mutate:
     uv run --locked mutmut results # Those the tests missed: `uv run mutmut show <name>` shows one.
     jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json > /dev/null
 
-# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
+# What CI runs on every change: `check`, `test`, `build` and `qms`, and that each commit has no secret and a place in the changelog
 ci: check && test build qms
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null

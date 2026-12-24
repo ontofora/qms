@@ -3,17 +3,30 @@
 import re
 from dataclasses import dataclass
 from pathlib import Path
+from typing import override
 lazy from collections.abc import Iterable
 
 from pydantic import ValidationError
 
-from ontofora_qms.documents import TYPES, Document, Need, Requirement, Risk, Specification, Test
-from ontofora_qms.files import Fault, File, UnreadableError, read_file
+from ontofora_qms.documents import TYPES, Document, Need, Requirement, Risk, Test
+from ontofora_qms.files import File, UnreadableError, read_file
 from ontofora_qms.results import Result, read_results
 
 FOLDER = Path("docs/qms")
-NO_TEST = "no test cites it"
 NAME = re.compile(rf"({'|'.join(TYPES)})(-[a-z0-9]+)+")
+
+
+@dataclass(frozen=True)
+class Fault:
+    """What is wrong, and where."""
+
+    place: str  # Such as `docs/qms/need-x.md:3`.
+    message: str
+
+    @override
+    def __str__(self) -> str:
+        """As editors and people read it."""
+        return f"{self.place}: {self.message}"
 
 
 @dataclass(frozen=True)
@@ -28,35 +41,38 @@ class Qms:
         """The documents that are there because of this one."""
         return [other for other in self.documents.values() if document.id in other.because]
 
+    def tests_of(self, document: Document) -> list[Result]:
+        """The automated tests that cite this document."""
+        return [result for result in self.results or [] if result.cites(document.id)]
+
     def gap(self, document: Document) -> str | None:
-        """Why an agreed document is not covered; None when it is, or when nothing has to cover it.
+        """What an agreed document lacks: a requirement, or a test that shows that it holds.
 
         Without test results, each automated test is taken to exist and pass.
         """
-        if document.status or not isinstance(document, Need | Risk | Requirement | Specification):
+        if document.status:
             return None
         under = [other for other in self.under(document) if other.status is None]
         outcomes = [other.outcome for other in under if isinstance(other, Test)]
-        automated = [result.passed for result in self.results or [] if result.cites(document.id)]
+        automated = [result.passed for result in self.tests_of(document)]
         if "failed" in outcomes or False in automated:
             return "a test of it failed"
         if None in outcomes:
             return "a person still has to do a test of it"
-        if outcomes or automated:
-            return None
         if isinstance(document, Need | Risk):
-            covered = any(isinstance(other, Need | Requirement) for other in under)
-            return None if covered else "no requirement is there for it"
-        return None if self.results is None else NO_TEST
+            required = any(isinstance(other, Requirement) for other in under)
+            return None if required else "no requirement is there for it"
+        tested = outcomes or automated or self.results is None
+        return "no test cites it" if document.verified and not tested else None
 
 
-def read_qms(root: Path, junit: Iterable[str] | None = None) -> Qms:
-    """Reads the documents of the project at `root`, with the JUnit XML of a test run just made."""
+def read_qms(root: Path, junit: Iterable[Path] | None = None) -> Qms:
+    """Reads the documents of the project at `root`; `junit` holds the results of a test run."""
     folder = root / FOLDER
     if not folder.is_dir():
         message = f"there is no folder {FOLDER} here"
         raise FileNotFoundError(message)
-    results = None if junit is None else [one for text in junit for one in read_results(text)]
+    results = None if junit is None else [test for path in junit for test in read_results(path)]
     files: dict[str, File] = {}
     faults: list[Fault] = []
     for path in sorted(folder.rglob("*.md")):
@@ -68,15 +84,13 @@ def read_qms(root: Path, junit: Iterable[str] | None = None) -> Qms:
         try:
             files[path.stem] = read_file(path, shown)
         except UnreadableError as error:
-            line, message = error.args
-            faults.append(Fault(f"{shown}:{line}", message))
+            faults.append(Fault(f"{shown}:{error.line}", str(error)))
     statuses = {name: file.fields.get("status") for name, file in files.items()}
     documents: dict[str, Document] = {}
     for name, file in files.items():
         kind = TYPES[name.partition("-")[0]]
         try:
-            # The page first: a field with that name takes its place, and is a fault.
-            fields = {"page": file.page} | file.fields
+            fields = {"": file.page} | file.fields
             documents[name] = kind.model_validate(fields, context=statuses)
         except ValidationError as error:
             faults += faults_in(error, file)
@@ -93,12 +107,13 @@ def faults_in(error: ValidationError, file: File) -> list[Fault]:
     """What pydantic found, in the words and at the line where a person would fix it."""
     faults = []
     for found in error.errors(include_url=False):
-        field = str(found["loc"][0]) if found["loc"] else "page"
+        field = str(found["loc"][0])
         message = found["msg"].removeprefix("Value error, ")
-        if found["type"] == "extra_forbidden" or "page" in file.fields:
+        if found["type"] == "extra_forbidden":
             message = f"a {error.title.lower()} has no such field"
         elif field == "status":
             message = "is draft or retired, or left out once a person agreed"
-        shown = message if field == "page" else f"{field}: {message}"
-        faults.append(Fault(f"{file.page.path}:{file.lines[field]}", shown))
+        line = file.lines.get(field, file.lines[""])
+        shown = f"{field}: {message}" if field else message
+        faults.append(Fault(f"{file.page.path}:{line}", shown))
     return faults

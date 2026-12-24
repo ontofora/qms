@@ -2,8 +2,10 @@
 
 from collections.abc import Callable
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
+from hypothesis import given, strategies
 
 from ontofora_qms import read_qms
 
@@ -25,9 +27,26 @@ NO_NAME = (
     "1: a document is named like docs/qms/dec-late-fee.md, "
     "its first word one of need, risk, req, spec, dec, test"
 )
+UNVERIFIED = "5: has no `## Verification`"
+OUTCOME = "3: outcome: Input should be 'passed' or 'failed'"
+UNSEEN = "3: outcome: comes with a `## Result` that says what was seen"
+STATUS = "is draft or retired, or left out once a person agreed"
+TESTABLE = "need or requirement or specification"
+ANY = "need or risk or requirement or specification or decision"
+EXAMPLE = "````md\n```yaml\n## Verification\n\nTry it.\n```\n````\n"
+
+
+def requirement(*fields: str) -> str:
+    return doc(*fields, sections=VERIFICATION)
+
+
+def tried(*fields: str) -> str:
+    return doc(*fields, sections=STEPS + "## Result\n\nSeen.\n")
+
+
 VALID = {
     "need-a": NEED,
-    "need-b": doc("because: need-a"),
+    "need-b": NEED,
     "risk-a": doc("because: need-a"),
     "req-a": doc("because: [need-a, risk-a]", "tags: cli", sections=VERIFICATION),
     "spec-a": doc("because: req-a"),
@@ -52,79 +71,72 @@ def test_req_faults_located__a_project_without_faults(project: Project) -> None:
 @pytest.mark.parametrize(
     ("name", "text", "fault"),
     [
+        ("need-c", "", NOTHING),
         ("need-c", "Words.\n", NOTHING),
         ("need-c", "# Title\n\n## Section\n\nWords.\n", NOTHING),
         ("need-c", "```\n# Code\n```\n", NOTHING),
-        (
-            "need-c",
-            doc("tags: [a]", "status: done"),
-            "3: status: is draft or retired, or left out once a person agreed",
-        ),
+        ("need-c", doc("status: draft", title="Words."), f"4{NOTHING[1:]}"),
+        ("need-c", doc("tags: [a]", "status: done"), f"3: status: {STATUS}"),
         ("need-c", doc("satisfise: need-a"), "2: satisfise: a need has no such field"),
-        ("need-c", doc("page: need-a"), "2: a need has no such field"),
+        ("need-c", doc("page: need-a"), "2: page: a need has no such field"),
         ("need-c", doc("tags: [{a: b}]"), "2: tags: Input should be a valid string"),
         ("need-c", doc("tags: [a]", "tags: [b]"), "3: front matter: tags is given twice"),
         ("need-c", doc("tags:"), "2: front matter: tags has no value"),
         ("need-c", doc("tags: [a"), "3: front matter: expected ',' or ']', but got '<stream end>'"),
+        ("need-c", doc("tags: a\x1b"), "1: front matter: is no text"),
         ("need-c", doc("words"), "2: front matter: has no fields"),
-        ("need-c", doc("because: need-gone"), "2: because: no need has the ID need-gone"),
-        ("need-c", doc("because: risk-a"), "2: because: no need has the ID risk-a"),
+        ("need-c", "\n" + doc("tags: a"), FRONT),
+        ("need-c", doc("tags: a").replace("---\n\n", "\n", 1), FRONT),
+        ("need-c", doc("because: need-a"), "2: because: a need has none: it is the reason"),
+        ("risk-c", doc("because: need-gone"), "2: because: no need has the ID need-gone"),
         ("risk-c", doc("because: req-a"), "2: because: no need has the ID req-a"),
-        (
-            "req-c",
-            doc("because: spec-a", sections=VERIFICATION),
-            "2: because: no need or risk has the ID spec-a",
-        ),
+        ("req-c", requirement("because: spec-a"), "2: because: no need or risk has the ID spec-a"),
         ("spec-c", doc("because: need-a"), "2: because: no requirement has the ID need-a"),
-        (
-            "dec-c",
-            doc("because: test-a"),
-            "2: because: no need, risk, requirement, specification or decision has the ID test-a",
-        ),
-        (
-            "test-c",
-            doc("because: dec-a", sections=STEPS),
-            "2: because: no need, requirement or specification has the ID dec-a",
-        ),
-        (
-            "req-c",
-            doc("because: risk-old", sections=VERIFICATION),
-            "2: because: risk-old is not agreed: retired",
-        ),
-        ("dec-c", doc("tags: [a]"), "5: has no `because`, what it is there for"),
-        ("req-c", doc("because: need-a"), "5: has no `## Verification`"),
+        ("test-c", tried("because: risk-a"), f"2: because: no {TESTABLE} has the ID risk-a"),
+        ("dec-c", doc("because: test-a"), f"2: because: no {ANY} has the ID test-a"),
+        ("dec-c", doc("because: risk-old"), "2: because: risk-old is not agreed: retired"),
+        ("dec-c", doc("because: req-draft"), "2: because: req-draft is not agreed: draft"),
+        ("dec-c", doc("tags: [a]"), "5: because: is missing: what is it there for?"),
+        ("req-c", doc("because: need-a"), UNVERIFIED),
+        ("req-c", requirement("because: need-a").replace("Try it.", ""), UNVERIFIED),
+        ("req-c", doc("because: need-a", sections=EXAMPLE), UNVERIFIED),
         ("test-c", doc("because: req-a"), "5: has no `## Steps`"),
-        (
-            "test-c",
-            doc("status: draft", "outcome: passed"),
-            "6: has an outcome, but no `## Result` with what was seen",
-        ),
+        ("test-c", tried("because: req-a", "outcome: good"), OUTCOME),
+        ("test-c", doc("status: draft", "outcome: passed"), UNSEEN),
         ("idea-c", NEED, NO_NAME),
         ("need-C", NEED, NO_NAME),
     ],
-)
+)  # fmt: skip
 def test_req_faults_located__one_fault(project: Project, name: str, text: str, fault: str) -> None:
     assert faults(project(VALID | {name: text})) == [f"{name}.md:{fault}"]
 
 
-@pytest.mark.parametrize(
-    ("text", "fault"),
-    [
-        (doc("because: req-draft"), "2: because: req-draft is not agreed: draft"),
-        (
-            doc("because: need-a", sections="## Verification\n\n## Background\n\nWords.\n"),
-            "5: has no `## Verification`",
-        ),
-        ("\n" + doc("because: need-a"), FRONT),
-        (doc("because: need-a").replace("---\n\n", "\n", 1), FRONT),
-        (doc("because: need-a\x1b"), "1: front matter: is no text"),
-    ],
-)
-def test_req_faults_located__what_reads_as_agreed_but_is_not(
-    project: Project, text: str, fault: str
+def test_req_faults_located__all_that_is_wrong_is_reported_at_once(project: Project) -> None:
+    text = doc("because: [need-x, need-a, need-y]", "tags: [{}]", "page: x")
+    assert faults(project({"need-a": NEED, "req-b": text})) == [
+        "req-b.md:7: has no `## Verification`",
+        "req-b.md:3: tags: Input should be a valid string",
+        "req-b.md:2: because: no need or risk has the ID need-x; no need or risk has the ID need-y",
+        "req-b.md:4: page: a requirement has no such field",
+    ]
+
+
+@pytest.mark.parametrize("status", ["agreed", "[draft, retired]"])
+def test_req_faults_located__a_status_that_is_wrong_is_reported_once(
+    project: Project, status: str
 ) -> None:
-    name = "dec-c" if "req-draft" in text else "req-c"
-    assert faults(project(VALID | {name: text})) == [f"{name}.md:{fault}"]
+    root = project({"need-a": doc(f"status: {status}"), "risk-a": doc("because: need-a")})
+    assert faults(root) == [f"need-a.md:2: status: {STATUS}"]
+
+
+@given(strategies.text(), strategies.text())
+def test_req_faults_located__any_text_is_a_document_or_a_fault(front: str, body: str) -> None:
+    with TemporaryDirectory() as folder:
+        file = Path(folder, "docs/qms/need-a.md")
+        file.parent.mkdir(parents=True)
+        file.write_text(f"---\n{front}\n---\n{body}", encoding="utf-8", errors="ignore")
+        qms = read_qms(Path(folder))
+    assert bool(qms.documents) != bool(qms.faults)
 
 
 def test_a_draft_may_rest_on_a_draft(project: Project) -> None:
@@ -144,14 +156,6 @@ def test_req_faults_located__files_that_are_no_documents(project: Project) -> No
 def test_a_project_without_documents_is_no_project_without_faults(tmp_path: Path) -> None:
     with pytest.raises(FileNotFoundError, match="no folder docs/qms"):
         read_qms(tmp_path)
-
-
-def test_req_faults_located__each_link_that_is_wrong_is_named(project: Project) -> None:
-    text = doc("because: [need-x, need-a, need-y]")
-    assert faults(project({"need-a": NEED, "need-b": text})) == [
-        "need-b.md:2: because: no need has the ID need-x",
-        "need-b.md:2: because: no need has the ID need-y",
-    ]
 
 
 def test_a_file_from_windows_reads_the_same(project: Project) -> None:

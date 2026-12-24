@@ -10,13 +10,13 @@ The parts, what each is responsible for, and how they work together: enough to f
 | `files.py` | One Markdown file: its fields, title, statement and sections, and their lines | `read_file` |
 | `results.py` | Test results, and what a test's name cites | `read_results` |
 | `qms.py` | The whole QMS: reads and relates the documents, finds faults and gaps | `read_qms`, `Qms` |
-| `text.py`, `cli.py` | What is printed for people and agents, and the command | `overview`, `full`; `qms --help` |
+| `text.py`, `cli.py` | What is printed for people and agents, and the command | `overview`, `full`, `search`; `qms --help` |
 
 They are in `src/ontofora_qms/`.
 
 ## Across the parts
 
-A rule about one document belongs to its model, where pydantic finds every breach at once. What needs the other documents or the tests, and is not wrong but missing, is a gap: `Qms.gap`.
+A rule about one document belongs to its model, where pydantic finds every breach at once, and from which `qms --help` tells it. What needs the other documents or the tests, and is not wrong but missing, is a gap: `Qms.gap`.
 
 ## What uses what
 

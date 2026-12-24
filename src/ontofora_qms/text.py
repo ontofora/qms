@@ -2,7 +2,7 @@
 
 lazy from collections.abc import Iterable
 
-from ontofora_qms.documents import TYPES, Document, Need, Test
+from ontofora_qms.documents import TYPES, Document, Need, Test, names
 lazy from ontofora_qms.qms import Qms
 
 
@@ -13,24 +13,27 @@ def overview(qms: Qms) -> str:
     def branch(document: Document, depth: int) -> Iterable[str]:
         again = document.id in seen
         seen.add(document.id)
-        yield "  " * depth + line(qms, document) + (" (see above)" if again else "")
+        yield "  " * depth + one_line(qms, document) + (" (see above)" if again else "")
         if not again:
             for other in qms.under(document):
                 yield from branch(other, depth + 1)
 
-    documents = list(qms.documents.values())
-    needs = [one for one in documents if isinstance(one, Need) and not one.because]
-    rest = [one for one in documents if one not in needs]  # Such as a draft without a reason yet.
-    lines = [text for need in needs for text in branch(need, 0)]
-    lines += [text for one in rest if one.id not in seen for text in branch(one, 0)]
+    # Needs first, then what lacks a reason, such as a draft; the rest is under these.
+    roots = sorted(
+        qms.documents.values(),
+        key=lambda one: (not isinstance(one, Need), bool(one.because)),
+    )
+    lines = [text for one in roots if one.id not in seen for text in branch(one, 0)]
     if qms.faults:
         lines.append(
             f"{len(qms.faults)} faults, which `qms check` names: what has one is not shown"
         )
+    if qms.results is None:
+        lines.append("Without test results, a test that is missing or failed is not shown.")
     return "\n".join(lines)
 
 
-def line(qms: Qms, document: Document) -> str:
+def one_line(qms: Qms, document: Document) -> str:
     """The ID and title, and what a reader should not miss."""
     outcome = document.outcome if isinstance(document, Test) else None
     states = ", ".join(state for state in (document.status, outcome) if state)
@@ -44,16 +47,17 @@ def line(qms: Qms, document: Document) -> str:
 
 def full(qms: Qms, document: Document) -> str:
     """A document, with what it is there for, what is there for it, and its automated tests."""
-    parts = [f"{document.page.path}\n{line(qms, document)}", document.page.text]
+    parts = [f"{document.page.path}\n{one_line(qms, document)}", document.page.text]
     for reason in document.because:
-        if reason in qms.documents:
-            other = qms.documents[reason]
-            parts.append(f"because {line(qms, other)}\n{other.page.statement}")
-    under = [line(qms, other) for other in qms.under(document)]
+        other = qms.documents.get(reason)
+        if other is None:
+            parts.append(f"because {reason}, which has a fault: `qms check` names it")
+        else:
+            parts.append(f"because {one_line(qms, other)}\n{other.page.statement}")
+    under = [one_line(qms, other) for other in qms.under(document)]
     tests = [
         f"automated test {'passed' if result.passed else 'failed'}: {result.name}"
-        for result in qms.results or []
-        if result.cites(document.id)
+        for result in qms.tests_of(document)
     ]
     if under or tests:
         parts.append("\n".join(["there for it:", *under, *tests]))
@@ -62,15 +66,21 @@ def full(qms: Qms, document: Document) -> str:
 
 def search(qms: Qms, words: list[str]) -> list[Document]:
     """The documents with every word somewhere in their ID, tags or text."""
-    return [
-        document
-        for document in qms.documents.values()
-        if all(
-            word.lower() in f"{line(qms, document)}\n{document.page.text}".lower() for word in words
-        )
-    ]
+    found = []
+    for document in qms.documents.values():
+        tags = " ".join(f"#{tag}" for tag in document.tags)
+        text = f"{document.id} {tags} {document.page.text}".lower()
+        if all(word.lower() in text for word in words):
+            found.append(document)
+    return found
 
 
 def types() -> str:
-    """Each type of document, and the question it answers."""
-    return "\n".join(f"  {prefix + '-':6}{kind.__doc__}" for prefix, kind in TYPES.items())
+    """Each type of document: its question, what it can be there for, and what it has to have."""
+    lines = []
+    for prefix, kind in TYPES.items():
+        because = f"because of a {names(kind.reasons)}" if kind.reasons else ""
+        sections = [f"has `## {name}`" for name in kind.required_sections]
+        lines.append(f"  {prefix + '-':6}{kind.__doc__}")
+        lines += [f"        {', '.join(filter(None, [because, *sections]))}"] if because else []
+    return "\n".join(lines)

@@ -35,8 +35,15 @@ Said of a **document** that a person merged, so that others may build on it. A d
 _Avoid_: accepted, approved, active, holds
 
 **Covered**:
-Said of an **agreed** **need** or **risk** when an agreed **requirement** is there for it, and of an agreed requirement or **specification** when a test verifies it and none failed. It says that nothing is missing, not that the tests are good ones: a person judges that.
+Said of an **agreed** **need** or **risk** when an agreed **requirement** is there for it, and of an agreed requirement or **specification** when a test verifies it, by a person or automated; and only while no test of it failed or is still to be done. It says that nothing is missing, not that the tests are good ones: a person judges that.
 _Avoid_: verified, proven
+
+**Gap**:
+Why an **agreed** **document** is not **covered**.
+
+**Fault**:
+Where a **document** or the name of a test is written wrongly.
+_Avoid_: error, problem, violation
 
 **Cite**:
 What an automated test does when its name opens with the ID of the **document** that it verifies.

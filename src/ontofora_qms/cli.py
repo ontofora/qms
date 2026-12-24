@@ -4,8 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from ontofora_qms.qms import FOLDER, NO_TEST, Qms, read_qms
-from ontofora_qms.text import full, line, overview, search, types
+from ontofora_qms.qms import FOLDER, Qms, read_qms
+from ontofora_qms.text import full, one_line, overview, search, types
 
 FORMAT = f"""\
 A document is a Markdown file in {FOLDER}/, named by its type and a few words:
@@ -13,15 +13,15 @@ A document is a Markdown file in {FOLDER}/, named by its type and a few words:
 {types()}
 
   ---
-  because: need-x      what it is there for, one ID or [several]; a need may do without
+  because: need-x      or [need-x, risk-y]
   status: draft        or retired; without it the document is agreed: a person merged it
   tags: [cli]          free, if any
   ---
   # Title
   What it states.      then any `##` sections
 
-An agreed requirement has `## Verification`: how we will know that it holds. A test by a person has
-`## Steps`, and once done `outcome: passed` or `failed`, and `## Result`.
+A draft may lack its reason and sections. A test gets `outcome: passed` or `failed` once a person
+did it, with `## Result`: what they saw, when and with which version.
 
 An automated test verifies a requirement or specification when its name opens with the ID:
 `req-x: words`, or `test_req_x__words`. In code, put the ID in a comment where a change would
@@ -52,8 +52,7 @@ def main(arguments: list[str] | None = None) -> int:
     )
     given = parser.parse_args(arguments)
     try:
-        junit = given.results and [file.read_text(encoding="utf-8") for file in given.results]
-        qms = read_qms(Path(), junit)
+        qms = read_qms(Path(), given.results)
     except (OSError, ValueError) as error:
         code, said = 2, f"qms: {error}"
     else:
@@ -69,7 +68,7 @@ def show(qms: Qms, words: list[str]) -> tuple[int, str]:
     if all(word in qms.documents for word in words):
         return 0, "\n\n\n".join(full(qms, qms.documents[word]) for word in words)
     if found := search(qms, words):
-        return 0, "\n".join(line(qms, document) for document in found)
+        return 0, "\n".join(one_line(qms, document) for document in found)
     return 1, f"no valid document has {' and '.join(words)}"
 
 
@@ -86,10 +85,10 @@ def check(qms: Qms) -> tuple[int, str]:
             f"{len(qms.faults)} faults, {len(gaps)} not covered"
         ),
     ]
-    if NO_TEST in found.values():
+    if qms.results is None:
+        lines.append("Without --results, whether tests cover them is not checked.")
+    elif gaps:
         lines.append(
             "A test that ran cites `req-x` when its name opens with `req-x:` or `test_req_x__`."
         )
-    if qms.results is None:
-        lines.append("Without --results, whether tests cover them is not checked.")
     return 1 if qms.faults else 0, "\n".join(lines)

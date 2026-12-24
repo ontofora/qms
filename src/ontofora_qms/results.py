@@ -2,11 +2,15 @@
 
 import re
 from dataclasses import dataclass
+from itertools import takewhile
 from xml.etree import ElementTree as ET
-lazy from collections.abc import Collection
+lazy from pathlib import Path
+
+from ontofora_qms.documents import TYPES
 
 FAILED = {"failure", "error", "flakyFailure", "flakyError", "rerunFailure", "rerunError"}
-ID = re.compile(r"(req|spec)-[a-z0-9-]+")
+VERIFIED = "|".join(prefix for prefix, kind in TYPES.items() if kind.verified)
+ID = re.compile(rf"({VERIFIED})-[a-z0-9-]+")
 
 
 @dataclass(frozen=True)
@@ -22,15 +26,15 @@ class Result:
         return document_id in self.opens_with
 
 
-def read_results(junit: str) -> list[Result]:
-    """The tests in a JUnit XML text, which every test runner can write, without those skipped."""
+def read_results(path: Path) -> list[Result]:
+    """The tests in a JUnit XML file, which every test runner can write, without those skipped."""
     try:
-        cases = list(ET.fromstring(junit).iter("testcase"))  # noqa: S314 - the project's own tests wrote it.
+        cases = list(ET.parse(path).iter("testcase"))  # noqa: S314 - the project's own tests wrote it.
     except ET.ParseError as error:
-        message = f"the test results are no whole JUnit XML: {error}"
+        message = f"{path} is no whole JUnit XML: {error}"
         raise ValueError(message) from error
     if not cases:
-        message = "the test results hold no test"
+        message = f"{path} holds no test"
         raise ValueError(message)
     results = []
     for case in cases:
@@ -56,15 +60,5 @@ def ids_in(name: str) -> list[str]:
             heads = words.split()[:-1]  # The last is what the test is about.
         else:
             heads = [head.strip() for head in part.partition(":")[0].split(",")]
-        found += leading(heads)
-    return found
-
-
-def leading(heads: Collection[str]) -> list[str]:
-    """Those before the first that is no ID."""
-    found = []
-    for head in heads:
-        if not ID.fullmatch(head):
-            break
-        found.append(head)
+        found += takewhile(ID.fullmatch, heads)  # Up to the first that is no ID.
     return found
