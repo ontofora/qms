@@ -33,6 +33,7 @@ UNSEEN = "3: outcome: comes with a `## Result` that says what was seen"
 STATUS = "is draft or retired, or left out once a person agreed"
 TESTABLE = "need or requirement or specification"
 ANY = "need or risk or requirement or specification or decision"
+CODE = "## Example\n\n```md\n# Title\n```\n\n"
 EXAMPLE = "````md\n```yaml\n## Verification\n\nTry it.\n```\n````\n"
 
 
@@ -49,7 +50,8 @@ VALID = {
     "need-b": NEED,
     "risk-a": doc("because: need-a"),
     "req-a": doc("because: [need-a, risk-a]", "tags: cli", sections=VERIFICATION),
-    "spec-a": doc("because: req-a"),
+    "req-late-fee": requirement("because: need-a").replace(VERIFICATION, CODE + VERIFICATION),
+    "spec-a": doc("because: [req-a, req-late-fee]"),
     "dec-a": doc("because: [spec-a, risk-a]"),
     "test-a": doc("because: req-a", "outcome: passed", sections=STEPS + "## Result\n\nSeen.\n"),
     "risk-old": doc("status: retired", "because: need-old"),
@@ -100,6 +102,8 @@ def test_req_faults_located__a_project_without_faults(project: Project) -> None:
         ("req-c", doc("because: need-a"), UNVERIFIED),
         ("req-c", requirement("because: need-a").replace("Try it.", ""), UNVERIFIED),
         ("req-c", doc("because: need-a", sections=EXAMPLE), UNVERIFIED),
+        ("req-c", doc("because: need-a", title="# Verification"), UNVERIFIED),
+        ("req-c", doc("status: done"), f"2: status: {STATUS}"),
         ("test-c", doc("because: req-a"), "5: has no `## Steps`"),
         ("test-c", tried("because: req-a", "outcome: good"), OUTCOME),
         ("test-c", doc("status: draft", "outcome: passed"), UNSEEN),
@@ -127,6 +131,11 @@ def test_req_faults_located__a_status_that_is_wrong_is_reported_once(
 ) -> None:
     root = project({"need-a": doc(f"status: {status}"), "risk-a": doc("because: need-a")})
     assert faults(root) == [f"need-a.md:2: status: {STATUS}"]
+
+
+def test_req_faults_located__in_each_document(project: Project) -> None:
+    root = project({"need-a": "", "need-b": NEED, "risk-a": doc(), "risk-b": doc()})
+    assert [fault.partition(".md:")[0] for fault in faults(root)] == ["need-a", "risk-a", "risk-b"]
 
 
 @given(strategies.text(), strategies.text())

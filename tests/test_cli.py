@@ -117,6 +117,11 @@ def test_req_context_at_hand__a_document_with_only_a_test(run: Run) -> None:
     assert said.endswith("\n\nthere for it:\nautomated test failed: spec-a: y\n")
 
 
+def test_req_context_at_hand__several_documents(run: Run) -> None:
+    said = run(CHAIN, "show", "need-a", "spec-a")[1]
+    assert "\nreq-a: Requirement\nrisk-a: Risk\n\n\ndocs/qms/spec-a.md\n" in said
+
+
 def test_req_context_at_hand__a_reason_with_a_fault_is_named(run: Run) -> None:
     said = run(CHAIN | {"need-a": "Words."}, "show", "risk-a")[1]
     assert "\n\nbecause need-a, which has a fault: `qms check` names it\n" in said
@@ -127,6 +132,7 @@ def test_req_context_at_hand__a_reason_with_a_fault_is_named(run: Run) -> None:
     [
         (["STATED", "#api"], 0, "spec-a: Draft (draft) #api\n"),
         (["wanted"], 0, "need-a: Need [no requirement is there for it]\n"),
+        (["stated", "gone"], 1, "no valid document has stated and gone\n"),
         (["requirement"], 1, "no valid document has requirement\n"),
         (["req-b"], 1, "no valid document has req-b\n"),
     ],
