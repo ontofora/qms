@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "pydantic": {
+      "commit": "4de843281f5c2799548c39162b248141db03d39d",
+      "computedHash": "434540e43897b5ad8db567d7a77bd71ec0522e10134aaa23941050ca7ff7e1e7",
+      "skillPath": "skills/pydantic/SKILL.md",
+      "source": "pydantic/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
