@@ -3,7 +3,7 @@ lazy from pathlib import Path
 import pytest
 from hypothesis import given, strategies
 
-from ontofora_qms.results import ids_in, read_results
+from ontofora_qms.results import cited_in, read_results
 
 
 @pytest.mark.parametrize(
@@ -25,14 +25,14 @@ from ontofora_qms.results import ids_in, read_results
         ("test_req_headers", []),
         ("test_words__req_a__words", []),
         ("need-a: words", []),
+        ("case-a: words", ["case-a"]),
+        ("test_case_1__words", []),
         ("test_", []),
         ("", []),
     ],
 )
-def test_req_gaps_named__a_test_verifies_what_its_name_opens_with(
-    name: str, ids: list[str]
-) -> None:
-    assert ids_in(name) == ids
+def test_spec_citation__a_test_verifies_what_its_name_opens_with(name: str, ids: list[str]) -> None:
+    assert cited_in(name) == ids
 
 
 JUNIT = """<?xml version="1.0"?><testsuites><testsuite name="s">
@@ -58,7 +58,7 @@ def test_results_are_read_from_junit_xml(junit: Path) -> None:
         ("errors", False),
         ("retried", False),
     ]
-    assert results[0].cites("req-a")
+    assert results[0].cites == {"req-a"}
 
 
 @pytest.mark.parametrize("text", ["", "words", JUNIT[:-20], JUNIT[:200]])
@@ -76,5 +76,5 @@ def test_req_gaps_named__results_without_a_test_are_refused(junit: Path) -> None
 
 @given(strategies.text())
 def test_any_name_can_be_read(name: str) -> None:
-    assert ids_in(f"req-a: {name}") == ["req-a"]
-    assert all(found.startswith(("req-", "spec-")) for found in ids_in(name))
+    assert cited_in(f"req-a: {name}") == ["req-a"]
+    assert all(found.startswith(("req-", "spec-", "case-")) for found in cited_in(name))

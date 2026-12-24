@@ -1,6 +1,21 @@
 # What a package imports is what its pyproject.toml declares, no more and no less.
-# What a package's own modules may use of each other goes here once it has some: https://docs.gauge.sh/usage/configuration
 source_roots = ["src"]
+exact = true # A dependency that is no longer used has to go here too.
+root_module = "forbid" # Each module has to be listed below.
+forbid_circular_dependencies = true
+
+# What each module may use of the others, from the command line down: `docs/architecture.md` says what each is for.
+# https://docs.gauge.sh/usage/configuration
+modules = [
+    { path = "ontofora_qms.cli", depends_on = ["ontofora_qms.documents", "ontofora_qms.guide", "ontofora_qms.qms", "ontofora_qms.text"] },
+    { path = "ontofora_qms", depends_on = ["ontofora_qms.qms", "ontofora_qms.text"] },
+    { path = "ontofora_qms.text", depends_on = ["ontofora_qms.documents", "ontofora_qms.qms"] },
+    { path = "ontofora_qms.guide", depends_on = ["ontofora_qms.documents", "ontofora_qms.qms"] },
+    { path = "ontofora_qms.qms", depends_on = ["ontofora_qms.documents", "ontofora_qms.page", "ontofora_qms.results"] },
+    { path = "ontofora_qms.results", depends_on = ["ontofora_qms.documents"] },
+    { path = "ontofora_qms.documents", depends_on = ["ontofora_qms.page"] },
+    { path = "ontofora_qms.page", depends_on = [] },
+]
 
 [rules]
 unused_ignore_directives = "error"

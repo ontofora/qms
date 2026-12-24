@@ -12,12 +12,14 @@ license = "MIT"
 license-files = ["LICENSE"]
 classifiers = ["Typing :: Typed"]
 dependencies = [
+    "markdown-it-py>=4.4.0",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.5",
+    "typer>=0.29.4",
 ]
 
 [project.scripts]
-qms = "ontofora_qms.cli:main"
+qms = "ontofora_qms.cli:app"
 
 [project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
 Source = "https://github.com/ontofora/qms"
@@ -38,3 +40,6 @@ dev = [
     "types-pyyaml",
     "vulture",
 ]
+
+[tool.mutmut]
+also_copy = ["docs/qms"] # A test holds the specification of the commands against them.

@@ -1,94 +1,104 @@
-"""The `qms` command."""
+"""The `qms` command: each subcommand reads the QMS, and prints what another module makes of it."""
 
-import argparse
-import sys
+from enum import StrEnum
+from importlib.metadata import version
 from pathlib import Path
+from typing import Annotated
 
-from ontofora_qms.qms import FOLDER, Qms, read_qms
-from ontofora_qms.text import full, one_line, overview, search, types
+import typer
 
-FORMAT = f"""\
-A document is a Markdown file in {FOLDER}/, named by its type and a few words:
+from ontofora_qms import text
+from ontofora_qms.documents import TYPES, Status
+from ontofora_qms.guide import guide, template
+from ontofora_qms.qms import Qms, read_qms
 
-{types()}
+Prefix = StrEnum("Prefix", list(TYPES))
 
-  ---
-  because: need-x      or [need-x, risk-y]
-  status: draft        or retired; without it the document is agreed: a person merged it
-  tags: [cli]          free, if any
-  ---
-  # Title
-  What it states.      then any `##` sections
-
-A draft may lack its reason and sections. A test gets `outcome: passed` or `failed` once a person
-did it, with `## Result`: what they saw, when and with which version.
-
-An automated test verifies a requirement or specification when its name opens with the ID:
-`req-x: words`, or `test_req_x__words`. In code, put the ID in a comment where a change would
-break what was agreed: nothing checks it, but a search finds it.
-"""
+app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    rich_markup_mode=None,  # Plain text costs an agent fewer tokens.
+    pretty_exceptions_enable=False,
+)
 
 
-def main(arguments: list[str] | None = None) -> int:
-    """Runs a command in the current folder; returns its exit code."""
-    parser = argparse.ArgumentParser(
-        prog="qms", epilog=FORMAT, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    results = argparse.ArgumentParser(add_help=False)
-    results.add_argument(
-        "--results",
-        action="append",
-        type=Path,
-        metavar="JUNIT_XML",
-        help="the results of a test run just made; can be repeated",
-    )
-    commands = parser.add_subparsers(dest="command", required=True)
-    shown = commands.add_parser(
-        "show", parents=[results], help="all documents, one, or those with some words"
-    )
-    shown.add_argument("words", nargs="*", metavar="ID or word")
-    commands.add_parser(
-        "check", parents=[results], help="what is wrong (exit code 1), and what is not covered"
-    )
-    given = parser.parse_args(arguments)
+def print_version(asked: bool) -> None:  # noqa: FBT001 - Typer passes it by position.
+    """Print the version and stop, when asked."""
+    if asked:
+        typer.echo(version("ontofora-qms"))
+        raise typer.Exit
+
+
+@app.callback(help="What was agreed about a product and why, and whether tests show that it holds.")
+def main(
+    *,
+    _version: Annotated[
+        bool,
+        typer.Option("--version", callback=print_version, is_eager=True, help="Print the version."),
+    ] = False,
+) -> None:
+    """Take the options that come before a command."""
+
+
+def read(results: list[Path] | None = None) -> Qms:
+    """The QMS of the project in the current folder, or exit code 2."""
     try:
-        qms = read_qms(Path(), given.results)
+        return read_qms(Path(), results)
     except (OSError, ValueError) as error:
-        code, said = 2, f"qms: {error}"
-    else:
-        code, said = show(qms, given.words) if given.command == "show" else check(qms)
-    print(said, file=sys.stderr if code > 1 else sys.stdout)
-    return code
+        typer.echo(f"qms: {error}", err=True)
+        raise typer.Exit(2) from error
 
 
-def show(qms: Qms, words: list[str]) -> tuple[int, str]:
-    """All documents, those with these IDs in full, or the names of those with all these words."""
-    if not words:
-        return 0, overview(qms)
-    if all(word in qms.documents for word in words):
-        return 0, "\n\n\n".join(full(qms, qms.documents[word]) for word in words)
-    if found := search(qms, words):
-        return 0, "\n".join(one_line(qms, document) for document in found)
-    return 1, f"no valid document has {' and '.join(words)}"
+@app.command("list")
+def list_documents(
+    kind: Annotated[
+        Prefix | None, typer.Argument(metavar="TYPE", help="All of this type, such as req.")
+    ] = None,
+    *,
+    status: Annotated[Status | None, typer.Option(help="Only these.")] = None,
+    tag: Annotated[str | None, typer.Option(help="Only those with this tag.")] = None,
+    search: Annotated[str, typer.Option(metavar="WORDS", help="Only those with each word.")] = "",
+) -> None:
+    """The documents by type, one line each. Retired ones only with `--status retired`."""
+    qms = read()
+    found = qms.find(kind, status, tag, search)
+    typer.echo(text.overview(qms, found, text.MOST if kind is None else None))
 
 
-def check(qms: Qms) -> tuple[int, str]:
-    """Every fault and gap, and how many there are."""
-    found = {one.page.path: qms.gap(one) for one in qms.documents.values()}
-    gaps = [f"{path}: not covered: {gap}" for path, gap in found.items() if gap is not None]
-    drafts = sum(document.status == "draft" for document in qms.documents.values())
-    lines = [
-        *map(str, qms.faults),
-        *gaps,
-        (
-            f"{len(qms.documents)} valid documents, {drafts} of them drafts: "
-            f"{len(qms.faults)} faults, {len(gaps)} not covered"
+@app.command()
+def show(ids: Annotated[list[str], typer.Argument(metavar="ID", help="Such as req-x.")]) -> None:
+    """One document in full, and what comes before and after it."""
+    qms = read()
+    for name in (Path(one).stem for one in ids):  # A path too, as `check` prints those.
+        if name not in qms.documents:
+            typer.echo(text.missing(qms, name), err=True)
+            raise typer.Exit(1)
+        typer.echo(text.full(qms, qms.documents[name]))
+
+
+@app.command()
+def check(
+    results: Annotated[
+        list[Path] | None,
+        typer.Argument(
+            metavar="JUNIT_XML", exists=True, dir_okay=False, help="Results of the tests."
         ),
-    ]
-    if qms.results is None:
-        lines.append("Without --results, whether tests cover them is not checked.")
-    elif gaps:
-        lines.append(
-            "A test that ran cites `req-x` when its name opens with `req-x:` or `test_req_x__`."
-        )
-    return 1 if qms.faults else 0, "\n".join(lines)
+    ] = None,
+    *,
+    strict: Annotated[bool, typer.Option("--strict", help="Fail on what is not covered.")] = False,
+) -> None:
+    """What is written wrongly (exit code 1), and what is not covered."""
+    if strict and results is None:
+        message = "--strict needs the results of the tests"
+        raise typer.BadParameter(message)
+    qms = read(results)
+    typer.echo(text.report(qms))
+    raise typer.Exit(1 if qms.faults or (strict and qms.gaps) else 0)
+
+
+@app.command("guide")
+def print_guide(
+    kind: Annotated[Prefix | None, typer.Argument(metavar="TYPE")] = None,
+) -> None:
+    """How to work with documents, or a template of one type."""
+    typer.echo(guide() if kind is None else template(TYPES[kind]))

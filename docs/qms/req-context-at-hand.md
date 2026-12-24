@@ -1,12 +1,8 @@
 ---
-status: draft
-because: need-product-understood
+status: active
+because: [need-product-understood, need-context-for-agents]
 ---
 
 # A document comes with its context
 
-Asked for a document, the tool shall give it in full, with what each document that it is there for states, and the title of each that is there for it.
-
-## Verification
-
-In a project where a requirement is there for a need and a specification for that requirement, asking for the requirement gives its full text, what the need states and the title of the specification.
+Asked for a document, the tool shall give its full text, and the ID and title of each document before and after it: what it is there for, up to the needs and risks, and all that follows from it, down to the decisions and cases.
