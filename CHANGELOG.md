@@ -1,0 +1,18 @@
+# Changelog
+
+## [0.1.0] - 2026-12-24
+
+### Added
+
+- Check and show documents, in Python with pydantic
+- Guide, list, show and check documents, each type a class
+
+### Fixed
+
+- Let nothing that is untested, broken or unread look covered
+- Explain once how a test cites a document
+
+### Changed
+
+- Let each type state its rules, and report all faults at once
+- Read a document's ID from its path once
