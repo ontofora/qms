@@ -12,6 +12,7 @@ from ontofora_qms.files import Fault, File, UnreadableError, read_file
 from ontofora_qms.results import Result, read_results
 
 FOLDER = Path("docs/qms")
+NO_TEST = "no test cites it"
 NAME = re.compile(rf"({'|'.join(TYPES)})(-[a-z0-9]+)+")
 
 
@@ -46,9 +47,7 @@ class Qms:
         if isinstance(document, Need | Risk):
             covered = any(isinstance(other, Need | Requirement) for other in under)
             return None if covered else "no requirement is there for it"
-        identifier = f"test_{document.id.replace('-', '_')}__"
-        no_test = f"no test that ran has a name that opens with `{document.id}:` or `{identifier}`"
-        return None if self.results is None else no_test
+        return None if self.results is None else NO_TEST
 
 
 def read_qms(root: Path, junit: Iterable[str] | None = None) -> Qms:

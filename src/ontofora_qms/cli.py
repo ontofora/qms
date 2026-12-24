@@ -4,7 +4,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from ontofora_qms.qms import FOLDER, Qms, read_qms
+from ontofora_qms.qms import FOLDER, NO_TEST, Qms, read_qms
 from ontofora_qms.text import full, line, overview, search, types
 
 FORMAT = f"""\
@@ -86,6 +86,10 @@ def check(qms: Qms) -> tuple[int, str]:
             f"{len(qms.faults)} faults, {len(gaps)} not covered"
         ),
     ]
+    if NO_TEST in found.values():
+        lines.append(
+            "A test that ran cites `req-x` when its name opens with `req-x:` or `test_req_x__`."
+        )
     if qms.results is None:
         lines.append("Without --results, whether tests cover them is not checked.")
     return 1 if qms.faults else 0, "\n".join(lines)

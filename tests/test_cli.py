@@ -15,8 +15,7 @@ CHAIN = {
 }
 
 
-UNTESTED = "no test that ran has a name that opens with `{id}:` or `test_{name}__`"
-NO_TEST = f"docs/qms/spec-a.md: not covered: {UNTESTED.format(id='spec-a', name='spec_a')}"
+NO_TEST = "docs/qms/spec-a.md: not covered: no test cites it"
 
 type Run = Callable[..., tuple[int, str]]
 
@@ -53,7 +52,7 @@ def test_req_seen_at_once__each_document_under_what_it_is_there_for(run: Run) ->
         (
             "need-a: Need\n"
             "  req-a: Requirement\n"
-            f"    spec-a: Specification #api [{UNTESTED.format(id='spec-a', name='spec_a')}]\n"
+            "    spec-a: Specification #api [no test cites it]\n"
             "  risk-a: Risk\n"
             "    req-a: Requirement (see above)\n"
             "dec-a: Decision (draft)\n"
@@ -150,7 +149,10 @@ def test_req_gaps_named__a_skipped_test_shows_nothing(run: Run, tmp_path: Path) 
         '<testsuite><testcase name="req-a, spec-a: x"><skipped/></testcase></testsuite>'
     )
     _, said = run(CHAIN, "check", "--results", str(skipped))
-    assert said.endswith("0 faults, 2 not covered\n")
+    assert said.endswith(
+        "0 faults, 2 not covered\n"
+        "A test that ran cites `req-x` when its name opens with `req-x:` or `test_req_x__`.\n"
+    )
 
 
 def test_req_context_at_hand__what_a_person_did_and_saw(run: Run) -> None:
