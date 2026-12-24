@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2026-12-24
+
+### Fixed
+
+- Let a group in an identifier cite, as Rust needs
 ## [0.1.0] - 2026-12-24
 
 ### Added
