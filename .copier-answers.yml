@@ -3,8 +3,8 @@ _commit: v0.1.0
 _src_path: https://github.com/ontofora/template.git
 description: Links why a product exists to the tests that prove it
 in_monorepo: false
-kind: ts-pkg
-name: '@ontofora/qms'
+kind: py-pkg
+name: ontofora-qms
 publish:
-- npm
+- pypi
 repository: ontofora/qms

@@ -29,3 +29,4 @@ These follow John Ousterhout's *A Philosophy of Software Design*.
 ## This project
 
 Rules that hold only here. The sections above come from the template, which updates them.
+NOTE: the above should probably move into a generic skill rather than being part of every project's conventions.md

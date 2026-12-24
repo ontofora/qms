@@ -1,4 +1,7 @@
 # https://rumdl.dev/global-settings/
 [global]
 disable = ["MD013"] # A paragraph or list item is one line, of any length.
-exclude = ["CHANGELOG.md"] # Generated.
+exclude = [
+    "CHANGELOG.md", # Generated.
+    ".agents/skills/**", # Copied from upstream: skills-lock.json holds their hashes.
+]

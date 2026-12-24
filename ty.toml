@@ -1,0 +1,8 @@
+# Every rule is an error: https://docs.astral.sh/ty/reference/configuration/
+[rules]
+all = "error"
+
+[analysis]
+strict-equality-semantics = true
+strict-generic-narrowing = true
+respect-type-ignore-comments = false # Only `ty: ignore[rule]`, so one that no longer applies is found.

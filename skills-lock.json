@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "pydantic": {
+      "commit": "4de843281f5c2799548c39162b248141db03d39d",
+      "computedHash": "434540e43897b5ad8db567d7a77bd71ec0522e10134aaa23941050ca7ff7e1e7",
+      "skillPath": "skills/pydantic/SKILL.md",
+      "source": "pydantic/skills",
+      "sourceType": "github"
+    },
+    "typer": {
+      "commit": "22c3b597b15ea3d154108adaff709ac3de299fcb",
+      "computedHash": "9e18ded81607670a142917bd090a9d53fd42980154bf48f579f1f40eb0ba368f",
+      "skillPath": "typer/.agents/skills/typer/SKILL.md",
+      "source": "fastapi/typer",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,29 @@
+# Every rule, but for the few below: https://docs.astral.sh/ruff/rules/
+line-length = 100
+[lint]
+select = ["ALL"]
+ignore = [
+    "COM812", # Conflicts with the formatter.
+    "CPY001", # A copyright header per file is noise.
+    "FIX002", # A `TODO:` may stay.
+    "TD002",  # Its author is in git blame.
+    "TD003",  # It needs no issue.
+]
+external = ["V"] # vulture's, so its `# noqa: V103` may stay.
+
+[lint.per-file-ignores]
+"**/tests/**" = [
+    "S101",    # pytest is built on bare asserts.
+    "D1",      # A test's name says what it is for.
+    "PLR2004", # A literal expected value reads better than a named one.
+    "INP001",  # Tests are no package: pytest imports them by path.
+]
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[lint.pydocstyle]
+convention = "google"
+
+[format]
+docstring-code-format = true
