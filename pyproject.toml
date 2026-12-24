@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "ontofora-qms"
-version = "0.1.0"
+version = "0.1.1"
 description = "Links why a product exists to the tests that prove it"
 readme = "README.md"
 requires-python = ">=3.15"

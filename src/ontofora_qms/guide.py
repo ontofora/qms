@@ -24,8 +24,9 @@ From idea to proof:
   3. A person signs it off with `status: active`, and merges it. Agents only write drafts,
      and propose a change to an active document instead of bending it to the code.
   4. Name a test after the requirement, specification or case that it verifies:
-     `req-late-fee: words`, or `test_req_late_fee__words`. In code, put the ID in a comment
-     where a change would break what was agreed and a reader of the code is likely to see it.
+     `req-late-fee: words`, or `test_req_late_fee__words`. In Rust, name a module around the
+     tests: `mod req_late_fee__`. In code, put the ID in a comment where a change would break
+     what was agreed and a reader of the code is likely to see it.
   5. `qms check <junit.xml>` names what is wrong, and which active documents are not covered.
      With --strict, for a release, it fails on those too.
   6. What no longer holds gets `status: retired`: lists leave it out.

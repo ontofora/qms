@@ -44,14 +44,14 @@ def cited_in(name: str) -> list[str]:
     """The IDs that a name, or a group in it, opens with.
 
     In text, IDs come before a colon: `req-a, spec-b: words`. In an identifier, `__` ends each:
-    `test_req_a__spec_b__words`.
+    `test_req_a__spec_b__words`, or for a group `req_a__`.
     """
     bare = re.sub(r"\[.*\]$", "", name, flags=re.DOTALL)  # The parameters of a test in pytest.
     found: list[str] = []
     for part in re.split(r" > |::", bare):
         if re.fullmatch(r"\w+", part):
-            words = part.removeprefix("test_").replace("__", " ").replace("_", "-")
-            heads = words.split()[:-1]  # The last is what the test is about.
+            ended = part.removeprefix("test_").split("__")[:-1]  # The last is what it is about.
+            heads = [head.replace("_", "-") for head in ended]
         else:
             heads = [head.strip() for head in part.partition(":")[0].split(",")]
         found += takewhile(can_be_cited, heads)  # Up to the first that is no ID.
