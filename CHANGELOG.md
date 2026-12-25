@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-12-25
+
+### Fixed
+
+- Accept results without a test, as of a new Rust crate
 ## [0.1.1] - 2026-12-24
 
 ### Fixed
