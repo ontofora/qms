@@ -1,5 +1,6 @@
 # Every rule, but for the few below: https://docs.astral.sh/ruff/rules/
 line-length = 100
+extend-exclude = [".agents/skills"] # Copied from upstream: skills-lock.json holds their hashes.
 [lint]
 select = ["ALL"]
 ignore = [

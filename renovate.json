@@ -9,6 +9,7 @@
   "minimumReleaseAge": "7 days",
   "osvVulnerabilityAlerts": true,
   "rangeStrategy": "update-lockfile",
+  "mise": { "lockFileMaintenance": { "enabled": false } },
   "packageRules": [
     {
       "description": "The template's own releases arrive at once.",
@@ -20,6 +21,11 @@
       "description": "The template pins the actions and base images in these, and moves them.",
       "matchFileNames": [".github/workflows/ci.yml", ".github/workflows/release.yml", "**/Dockerfile"],
       "enabled": false
+    },
+    {
+      "description": "It has no date to wait for: uv, bun and cargo wait themselves, mise does not.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null
     }
   ]
 }

@@ -4,4 +4,4 @@
 paths = ["src", "tests"]
 exclude = ["mutants"]
 ignore_decorators = ["@*"] # Whoever made the decorator calls the function.
-ignore_names = ["model_config", "cls"] # Pydantic reads the one and gives the other to a validator.
+ignore_names = ["model_config", "cls"] # Pydantic reads the one, and gives a validator the other.

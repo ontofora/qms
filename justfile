@@ -3,38 +3,39 @@
 
 set default-list
 set positional-arguments
+set quiet
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:
-    uv sync --all-packages ${CI:+--locked}
-    prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+    just quiet uv sync --all-packages ${CI:+--locked}
+    just quiet prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
-    -@git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
-    @just check "$@"
+    -git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    just check "$@"
 
 # Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
 check *paths:
-    @git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --quiet --files0-from /dev/stdin
-    @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
+    git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run $([ -n "${JUST_VERBOSE:-}" ] && echo --verbose || echo --quiet) --files0-from /dev/stdin
+    git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!*justfile' || true
 
 # The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
 test *args:
-    uv run --locked pytest --junit-xml=dist/tests.xml "${@:---cov}"
+    just quiet uv run --locked pytest --junit-xml=dist/tests/py.xml "${@:---cov}"
 
 # What a release publishes, in dist/
 build:
-    uv build --out-dir dist/py
+    just quiet uv build --out-dir dist/py
 
-# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+# Whether the tests catch enough planted mistakes.
 [script]
 mutate:
     rm -rf mutants # A second run would trust results that a changed constant made wrong.
-    uv run --locked mutmut run
-    uv run --locked mutmut export-cicd-stats
+    just quiet uv run --locked mutmut run
+    just quiet uv run --locked mutmut export-cicd-stats
     uv run --locked mutmut results # Those the tests missed: `uv run mutmut show <name>` shows one.
     jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json > /dev/null
 
@@ -69,23 +70,38 @@ architecture:
         printf '\nWhat uses what:\n\n```mermaid\ngraph TD\n%s\n```\n' "$(sed "s|$PWD/||g; s|^|    |" <<< "$uses" | sort --unique)"
     fi
 
-# What CI runs on every change: `check`, `test`, `build` and `qms`, and that each commit has no secret and a place in the changelog
-ci: check && test build qms
-    betterleaks git --redact --no-banner --log-level=warn .
-    git-cliff --unreleased > /dev/null
+# Runs a command, and shows what it printed only if it fails, or with `JUST_VERBOSE=1`
+[no-cd]
+[no-exit-message]
+[private]
+[script]
+quiet *command:
+    [ -z "${JUST_VERBOSE:-}" ] || exec "$@"
+    said=$(mktemp)
+    trap 'cat "$said"; rm "$said"' EXIT
+    trap 'exit 143' INT TERM # Shows what it has when someone stops it, such as a test that hangs.
+    "$@" > "$said" 2>&1
+    : > "$said"
 
-# This project's own documents, checked against the tests as they are. A release adds `--strict`
-qms *args: test
-    uv run --locked qms check "$@" dist/tests.xml
+# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
+ci: check && test build
+    just quiet betterleaks git --redact --no-banner --log-level=warn .
+    just quiet git-cliff --unreleased
 
 # No dependency with a known vulnerability. CI runs it every day
 audit:
-    uv audit --locked --preview-features audit-command
+    just quiet uv audit --locked --preview-features audit-command
+
+# Whether tests show all that was agreed, by the results of the last `just test`. A release needs it
+[private]
+[script]
+covered:
+    ! compgen -G "docs/qms/*.md" > /dev/null || just quiet qms check --strict dist/tests/*.xml
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
-release bump="auto":
-    git-cliff --bump "$1" --output CHANGELOG.md
-    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
-    uv version "$version"
-    echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."
+release bump="auto": test covered
+    just quiet git-cliff --bump "$1" --output CHANGELOG.md
+    version=$(RUST_LOG=warn git-cliff --bump "$1" --bumped-version | tr -d v)
+    just quiet uv version "$version"
+    echo "Next: commit this and merge it. Then, on the merged commit: git tag -m v$version v$version && git push origin v$version"

@@ -1,37 +1,39 @@
 #:schema https://www.schemastore.org/prek.json
 # The checks: `just check` runs them on every file, the git hooks on what you commit.
-# Those in the `manual` stage rewrite files: only `just fix` runs them.
+# Those with the same priority run at the same time.
+# Those in the `manual` stage rewrite files, one after the other: only `just fix` runs them.
 # https://prek.j178.dev/configuration/
 default_install_hook_types = ["pre-commit", "commit-msg"]
 default_stages = ["pre-commit"]
+exclude = '^\.agents/skills/' # Copied from upstream: skills-lock.json holds their hashes.
 
 [[repos]]
 repo = "builtin" # https://prek.j178.dev/reference/built-in-hooks/
 hooks = [
-    { id = "check-toml" },
-    { id = "check-yaml" },
-    { id = "check-json" },
+    { id = "check-toml", priority = 0 },
+    { id = "check-yaml", priority = 0 },
+    { id = "check-json", priority = 0 },
     # A template update that conflicts still reports success: its markers have to fail here.
-    { id = "check-merge-conflict", args = ["--assume-in-merge"] },
-    { id = "check-case-conflict" },
-    { id = "check-executables-have-shebangs" },
-    { id = "check-shebang-scripts-are-executable" },
-    { id = "check-added-large-files", args = ["--enforce-all"] },
+    { id = "check-merge-conflict", args = ["--assume-in-merge"], priority = 0 },
+    { id = "check-case-conflict", priority = 0 },
+    { id = "check-executables-have-shebangs", priority = 0 },
+    { id = "check-shebang-scripts-are-executable", priority = 0 },
+    { id = "check-added-large-files", args = ["--enforce-all"], priority = 0 },
 ]
 
 [[repos]]
 repo = "local" # Python. `--locked` fails when uv.lock is behind.
 hooks = [
-    { id = "uv-lock", name = "uv lock", entry = "uv lock --check", language = "system", files = '(^|/)(pyproject\.toml|uv\.lock)$', pass_filenames = false },
+    { id = "uv-lock", name = "uv lock", entry = "uv lock --check", language = "system", files = '(^|/)(pyproject\.toml|uv\.lock)$', pass_filenames = false, priority = 0 },
     { id = "ruff-fix", name = "ruff check --fix", entry = "uv run --locked ruff check --fix-only", language = "system", types = ["python"], stages = ["manual"] },
     { id = "ruff-format-fix", name = "ruff format", entry = "uv run --locked ruff format", language = "system", types = ["python"], stages = ["manual"] },
-    { id = "ruff-check", name = "ruff check", entry = "uv run --locked ruff check", language = "system", types = ["python"] },
-    { id = "ruff-format", name = "ruff format", entry = "uv run --locked ruff format --check", language = "system", types = ["python"] },
-    { id = "ty", name = "ty", entry = "uv run --locked ty check", language = "system", types = ["python"], pass_filenames = false },
-    { id = "tach", name = "tach", entry = "uv run --locked tach check-external", language = "system", files = '(\.pyi?|(^|/)pyproject\.toml)$', pass_filenames = false },
-    { id = "tach-modules", name = "tach, between modules", entry = "uv run --locked tach check", language = "system", files = '(\.pyi?|(^|/)tach\.toml)$', pass_filenames = false },
-    { id = "vulture", name = "vulture", entry = "uv run --locked vulture --config vulture.toml", language = "system", files = '(^|/)src/.*\.py$', pass_filenames = false },
-    { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"] },
+    { id = "ruff-check", name = "ruff check", entry = "uv run --locked ruff check", language = "system", types = ["python"], priority = 0 },
+    { id = "ruff-format", name = "ruff format", entry = "uv run --locked ruff format --check", language = "system", types = ["python"], priority = 0 },
+    { id = "ty", name = "ty", entry = "uv run --locked ty check", language = "system", types = ["python"], pass_filenames = false, priority = 0 },
+    { id = "tach", name = "tach", entry = "uv run --locked tach check-external", language = "system", files = '(\.pyi?|(^|/)pyproject\.toml)$', pass_filenames = false, priority = 0 },
+    { id = "tach-modules", name = "tach, between modules", entry = "uv run --locked tach check", language = "system", files = '(\.pyi?|(^|/)tach\.toml)$', pass_filenames = false, priority = 0 },
+    { id = "vulture", name = "vulture", entry = "uv run --locked vulture --config vulture.toml", language = "system", files = '(^|/)src/.*\.py$', pass_filenames = false, priority = 0 },
+    { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"], priority = 0 },
 ]
 
 [[repos]]
@@ -41,14 +43,15 @@ hooks = [
     { id = "conventional-commit", name = "the message starts as `feat: `, `fix: ` or another type in cliff.toml", language = "pygrep", entry = '\A((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S|Merge |Revert "|(fixup|squash|amend)! )', args = ["--negate"], stages = ["commit-msg"] },
     # Only when committing, as CI checks `main` too. A new project's first commit passes.
     { id = "not-on-main", name = "a commit goes on a branch: `git switch --create <name>`", entry = """bash -c '[ "$(git branch --show-current)" != main ] || ! git rev-parse --quiet --verify HEAD > /dev/null'""", language = "system", pass_filenames = false, stages = ["commit-msg"] },
-    { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system" },
+    { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system", priority = 0 },
     { id = "typos-fix", name = "typos --write-changes", entry = "typos --write-changes", language = "system", types = ["text"], stages = ["manual"] },
     { id = "rumdl-fix", name = "rumdl check --fix", entry = "rumdl check --fix", language = "system", types = ["markdown"], stages = ["manual"] },
     { id = "architecture-fix", name = "the end of docs/architecture.md", entry = """bash -c 'text=$(just architecture) && echo "$text" > docs/architecture.md'""", language = "system", files = '(^|/)(src/.*|pyproject\.toml|package\.json|Cargo\.toml)$|^docs/architecture\.md$', pass_filenames = false, stages = ["manual"] },
     { id = "just-fmt-fix", name = "just --fmt", entry = "just --fmt", language = "system", files = '^justfile$', pass_filenames = false, stages = ["manual"] },
-    { id = "architecture", name = "docs/architecture.md says what the code does: `just fix` writes its end", entry = "bash -o pipefail -c 'just architecture | diff docs/architecture.md -'", language = "system", files = '(^|/)(src/.*|pyproject\.toml|package\.json|Cargo\.toml)$|^docs/architecture\.md$', pass_filenames = false },
-    { id = "rumdl", name = "rumdl", entry = "rumdl check", language = "system", types = ["markdown"] },
-    { id = "typos", name = "typos", entry = "typos", language = "system", types = ["text"] },
-    { id = "just-fmt", name = "just --fmt", entry = "just --fmt --check", language = "system", files = '^justfile$', pass_filenames = false },
-    { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", files = '^\.github/workflows/', pass_filenames = false },
+    { id = "architecture", name = "docs/architecture.md says what the code does: `just fix` writes its end", entry = "bash -o pipefail -c 'just architecture | diff docs/architecture.md -'", language = "system", files = '(^|/)(src/.*|pyproject\.toml|package\.json|Cargo\.toml)$|^docs/architecture\.md$', pass_filenames = false, priority = 0 },
+    { id = "rumdl", name = "rumdl", entry = "rumdl check", language = "system", types = ["markdown"], priority = 0 },
+    { id = "qms", name = "qms check", entry = "qms check", language = "system", files = '^docs/qms/', pass_filenames = false, priority = 0 },
+    { id = "typos", name = "typos", entry = "typos", language = "system", types = ["text"], priority = 0 },
+    { id = "just-fmt", name = "just --fmt", entry = "just --fmt --check", language = "system", files = '^justfile$', pass_filenames = false, priority = 0 },
+    { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", files = '^\.github/workflows/', pass_filenames = false, priority = 0 },
 ]

@@ -10,6 +10,9 @@ on:
 
 permissions: {}
 
+env:
+  JUST_VERBOSE: 1
+
 concurrency: # A newer commit replaces the run of an older one.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -32,8 +35,8 @@ jobs:
       - run: just setup
       - run: just ci
 
-  mutate: # After a merge, as it is too slow for every change.
-    if: github.event_name == 'push'
+  mutate: # Beside `ci`, which it would slow down.
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:

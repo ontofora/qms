@@ -6,6 +6,9 @@ min_version = "2026.12.0"
 lockfile = true
 minimum_release_age = "7d" # A compromised release is usually caught within days.
 
+[env]
+_.path = [".venv/bin"] # `qms` is the code in this repository, not a published version.
+
 [tools]
 uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock).
 just = "latest"
