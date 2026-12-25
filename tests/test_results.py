@@ -71,9 +71,9 @@ def test_req_gaps_named__results_that_are_cut_off_are_refused(junit: Path, text:
         read_results(junit)
 
 
-def test_req_gaps_named__results_without_a_test_are_refused(junit: Path) -> None:
-    junit.write_text("<testsuites/>")
-    with pytest.raises(ValueError, match=r"tests\.xml holds no test"):
+def test_req_gaps_named__another_xml_is_refused(junit: Path) -> None:
+    junit.write_text("<coverage/>")
+    with pytest.raises(ValueError, match=r"tests\.xml is no JUnit XML: it opens with <coverage>"):
         read_results(junit)
 
 

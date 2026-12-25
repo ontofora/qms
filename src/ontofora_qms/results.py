@@ -23,15 +23,15 @@ class Result:
 def read_results(path: Path) -> list[Result]:
     """The tests in a JUnit XML file, which every test runner can write, without those skipped."""
     try:
-        cases = list(ET.parse(path).iter("testcase"))  # noqa: S314 - the project's own tests wrote it.
+        root = ET.parse(path).getroot()  # noqa: S314 - the project's own tests wrote it.
     except (ET.ParseError, LookupError) as error:
         message = f"{path} is no whole JUnit XML: {error}"
         raise ValueError(message) from error
-    if not cases:
-        message = f"{path} holds no test"
+    if root.tag not in {"testsuites", "testsuite"}:
+        message = f"{path} is no JUnit XML: it opens with <{root.tag}>"
         raise ValueError(message)
     results = []
-    for case in cases:
+    for case in root.iter("testcase"):
         inside = {child.tag for child in case}
         if "skipped" not in inside or inside & FAILED:
             name = case.get("name", "")

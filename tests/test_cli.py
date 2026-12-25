@@ -292,6 +292,16 @@ def test_req_gaps_named__in_several_results(run: Run, tmp_path: Path) -> None:
     assert "not covered: 0" in run(CHAIN, "check", "more.xml", passed="spec-a: x")[1]
 
 
+@pytest.mark.parametrize(("arguments", "code"), [([], 0), (["--strict"], 1)])
+def test_req_gaps_named__req_release_held__before_the_first_test(
+    run: Run, tmp_path: Path, arguments: list[str], code: int
+) -> None:
+    (tmp_path / "none.xml").write_text("<testsuites/>")
+    exited, said = run(CHAIN, "check", "none.xml", *arguments)
+    assert exited == code
+    assert f"\n  req-a: {NO_TEST}\n" in said
+
+
 def test_req_release_held__spec_exit_codes__not_judged_without_results(run: Run) -> None:
     code, said = run(CHAIN, "check", "--strict")
     assert code == 2
