@@ -1,7 +1,7 @@
 # What a package imports is what its pyproject.toml declares, no more and no less.
 source_roots = ["src"]
-exact = true # A dependency that is no longer used has to go here too.
-root_module = "forbid" # Each module has to be listed below.
+exact = true # What a module no longer uses has to leave its list below.
+root_module = "forbid" # Once one module is listed, each that uses it has to be too.
 forbid_circular_dependencies = true
 
 # What each module may use of the others, from the command line down: `docs/architecture.md` says what each is for.

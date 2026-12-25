@@ -1,5 +1,8 @@
 # ontofora-qms
 
+[![ci](https://github.com/ontofora/qms/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ontofora/qms/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/ontofora-qms)](https://pypi.org/project/ontofora-qms/)
+
 Links why a product exists to the tests that prove it
 
 ## Use
