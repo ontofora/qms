@@ -79,22 +79,35 @@ class Qms:
         """Each document that rests on this one, nearest first, without those retired."""
         return [other for other in trace(document, self.follows) if not other.retired]
 
+    def tests_of(self, *documents: Document) -> list[Result]:
+        """The tests that ran and cite any of these."""
+        ids = {document.id for document in documents}
+        return [result for result in self.results or [] if not ids.isdisjoint(result.cites)]
+
     def lacks(self, document: Document) -> Iterator[str]:
-        """All that an active document lacks to be covered. Without results, no test is missed."""
+        """All that an active document lacks to be covered, and the drafts that would do.
+
+        Without results, no test is missed.
+        """
         front = document.front
         for reason in self.reasons(document):
             if not reason.active:
                 yield f"rests on {reason.id}, which is {reason.front.status}"
-        follows = [other for other in self.follows(document) if other.active]
-        waived = front.waiver in document.page.sections
-        required = any(isinstance(other.front, Requirement) for other in follows)
-        if front.covered_by == "requirement" and not waived and not required:
-            yield "no active requirement names it in `because`"
+        follows = self.follows(document)
+        if front.covered_by == "requirement" and front.waiver not in document.page.sections:
+            required = [other for other in follows if isinstance(other.front, Requirement)]
+            if not any(other.active for other in required):
+                yield f"no active requirement names it in `because`{still_draft(required)}"
         if front.covered_by == "test" and self.results is not None:
-            ids = {document.id, *(other.id for other in follows if other.front.prefix == "case")}
-            tests = [result for result in self.results if not ids.isdisjoint(result.cites)]
+            cases = [other for other in follows if other.front.prefix == "case"]
+            tests = self.tests_of(document, *(case for case in cases if case.active))
             if not tests:
-                yield "no test that ran cites it"
+                passing = [
+                    case
+                    for case in cases
+                    if (ran := self.tests_of(case)) and all(test.passed for test in ran)
+                ]
+                yield f"no test that ran cites it{still_draft(passing)}"
             if failed := [test.name for test in tests if not test.passed]:
                 yield f"failed: {', '.join(failed)}"
 
@@ -103,6 +116,12 @@ class Qms:
         """What each active document that is not covered lacks, by ID."""
         found = {one.id: "; ".join(self.lacks(one)) for one in self.find(status="active")}
         return {name: lacks for name, lacks in found.items() if lacks}
+
+
+def still_draft(documents: Iterable[Document]) -> str:
+    """Which of these only wait for a person, as the end of a message, or nothing."""
+    drafts = [document.id for document in documents if document.front.status == "draft"]
+    return f" (still draft: {', '.join(drafts)})" if drafts else ""
 
 
 def trace(start: Document, step: Callable[[Document], list[Document]]) -> list[Document]:

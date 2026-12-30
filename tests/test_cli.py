@@ -36,6 +36,7 @@ CHAIN = {
     "spec-a": because("req-a", "Specification", "tags: [api]\n"),
 }
 CASE = {"case-a": because("req-a", "Case")}
+DRAFT_REQUIREMENT = with_status("draft", because("need-a", "Requirement"))
 DRAFT_CASE = {"case-a": with_status("draft", CASE["case-a"])}
 
 type Run = Callable[..., tuple[int, str]]
@@ -224,13 +225,30 @@ ACCEPTANCE = "\n## Acceptance\n\nRare.\n"
             {"req-a": "rests on need-a, which is draft; failed: req-a: x"},
         ),
         (CHAIN | CASE, {"passed": BOTH}, {"case-a": NO_TEST}),
-        (CHAIN | DRAFT_CASE, {"passed": "spec-a, case-a: x"}, {"req-a": NO_TEST}),
+        (
+            CHAIN | DRAFT_CASE,
+            {"passed": "spec-a, case-a: x"},
+            {"req-a": f"{NO_TEST} (still draft: case-a)"},
+        ),
+        (CHAIN | DRAFT_CASE, {"passed": "spec-a: x"}, {"req-a": NO_TEST}),
+        (
+            CHAIN | DRAFT_CASE,
+            {"passed": "spec-a, case-a: x", "failed": "case-a: y"},
+            {"req-a": NO_TEST},
+        ),
         ({"need-a": NEED}, {}, {"need-a": NO_REQUIREMENT}),
         (
-            {"need-a": NEED, "req-a": with_status("draft", because("need-a", "R"))},
+            {
+                "need-a": NEED,
+                "req-a": DRAFT_REQUIREMENT,
+                "req-b": DRAFT_REQUIREMENT,
+                "req-old": with_status("retired", because("need-a", "Old")),
+                "dec-a": with_status("draft", because("need-a", "Decision")),
+            },
             {},
-            {"need-a": NO_REQUIREMENT},
+            {"need-a": f"{NO_REQUIREMENT} (still draft: req-a, req-b)"},
         ),
+        (CHAIN | {"req-b": DRAFT_REQUIREMENT}, {}, {}),
         (
             {"need-a": NEED, "risk-a": CHAIN["risk-a"]},
             {"passed": "x"},
@@ -277,6 +295,8 @@ def test_case_failure_outweighs__a_test_that_passed(run: Run) -> None:
         (CHAIN | CASE, {"passed": BOTH}, 1),
         (CHAIN | {"need-b": NEED}, {"passed": BOTH}, 1),
         (CHAIN | {"risk-b": CHAIN["risk-a"]}, {"passed": BOTH}, 1),
+        ({"need-a": NEED, "req-a": DRAFT_REQUIREMENT}, {"passed": "x"}, 1),
+        (CHAIN | DRAFT_CASE, {"passed": "spec-a, case-a: x"}, 1),
         (CHAIN | {"need-a": with_status("draft", NEED)}, {"passed": BOTH}, 1),
         (CHAIN | {"need-b": "Words."}, {"passed": BOTH}, 1),
     ],
