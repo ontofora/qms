@@ -8,7 +8,7 @@ version = "0.1.2"
 description = "Links why a product exists to the tests that prove it"
 readme = "README.md"
 requires-python = ">=3.15"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
 classifiers = ["Typing :: Typed"]
 dependencies = [
